@@ -2,13 +2,13 @@
 
 import { CHECKLIST, PHASES, PHASE_OF } from "@/data/checklist";
 import { useApp } from "./app-context";
-import { usePersistentState } from "./store";
+import { useAccountState } from "./progress-context";
 
 const EMPTY: string[] = [];
 
 export function useChecklistProgress() {
   const { userType } = useApp();
-  const [doneIds, setDoneIds] = usePersistentState<string[]>("settle.checklist", EMPTY);
+  const [doneIds, setDoneIds] = useAccountState<string[]>("checklist", EMPTY);
 
   // 도착 직후 → 첫 달 → 생활 적응 순서로 정렬해 홈의 '다음 할 일'과 체크리스트 순서를 맞춘다.
   const items = CHECKLIST.filter((item) => item.for.includes(userType)).sort(

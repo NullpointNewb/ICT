@@ -32,6 +32,7 @@ import {
 import { Card, Chip, ChipRow, Skeleton } from "@/components/ui";
 import { MiniAppHeader } from "@/components/MiniAppHeader";
 import { SERVICE_BY_ID } from "@/lib/services";
+import { useHashChange } from "@/lib/use-hash";
 import { MapAppLinks } from "@/components/MapAppLinks";
 import { Sheet } from "@/components/Sheet";
 
@@ -93,6 +94,11 @@ export default function StampTourPage() {
     setError(null);
     setOpenId(id);
   };
+
+  // 홈 '지역 명소' 사진에서 /stamp#장소id 로 들어오면 그 장소 카드를 연다.
+  useHashChange((hash) => {
+    if (STAMP_SPOT_BY_ID.has(hash)) openSpot(hash);
+  });
 
   function showOnMap(id: string) {
     setSelectedId(id);

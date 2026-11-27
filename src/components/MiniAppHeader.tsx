@@ -2,6 +2,8 @@
 
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { serviceForPath } from "@/lib/services";
 import { ServiceIcon } from "./ServiceTile";
 
 export type Section = { id: string; label: string };
@@ -30,13 +32,14 @@ export function MiniAppHeader({
   action?: ReactNode;
   sections?: Section[];
 }) {
+  const art = serviceForPath(usePathname())?.art;
   return (
     <>
       <div
         className={`-mx-4 sm:-mx-6 lg:mx-0 -mt-5 sm:-mt-7 lg:mt-0 px-4 sm:px-6 pt-5 sm:pt-7 lg:pt-6 pb-5 lg:pb-6 lg:mb-4 bg-gradient-to-b lg:bg-gradient-to-r ${tint} to-transparent lg:rounded-3xl`}
       >
         <div className="flex items-center gap-3.5 lg:gap-4">
-          <ServiceIcon icon={icon} color={color} size="lg" />
+          <ServiceIcon icon={icon} color={color} art={art} size="lg" />
           <div className="flex-1 min-w-0">
             <h1 className="text-[22px] sm:text-[28px] font-bold tracking-tight leading-tight">{title}</h1>
             {desc && <p className="mt-1 text-slate-600 text-[15px] leading-relaxed">{desc}</p>}

@@ -55,6 +55,13 @@ export function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
 }
 
+/** 메뉴에는 없지만 미니앱 상단바 제목이 필요한 화면 */
+const EXTRA_TITLES: Record<string, DictKey> = {
+  "/login": "login",
+  "/signup": "signup",
+  "/admin/reports": "reportsInbox",
+};
+
 export function titleKeyFor(pathname: string): DictKey | undefined {
-  return NAV_ITEMS.find((i) => i.href !== "/" && isActive(pathname, i.href))?.key;
+  return EXTRA_TITLES[pathname] ?? NAV_ITEMS.find((i) => i.href !== "/" && isActive(pathname, i.href))?.key;
 }

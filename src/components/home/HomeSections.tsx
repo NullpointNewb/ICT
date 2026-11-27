@@ -1,27 +1,17 @@
 "use client";
 
-import {
-  ArrowRight,
-  ChevronRight,
-  Clock,
-  GraduationCap,
-  HandCoins,
-  Megaphone,
-  Pause,
-  Phone,
-  Play,
-  ShieldCheck,
-  Sparkles,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRight, ChevronRight, Clock, Pause, Phone, Play } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useApp } from "@/lib/app-context";
 import { useChecklistProgress } from "@/lib/checklist-progress";
 import { useFavorites } from "@/lib/favorites";
 import type { DictKey } from "@/lib/i18n";
+import { SERVICES, type Service } from "@/lib/services";
 import { useAutoplay } from "@/lib/use-autoplay";
 import { AllServicesTile, ServiceTile } from "@/components/ServiceTile";
+import { CarouselControls, useSnapCarousel } from "./carousel";
 
 /** 자동 넘김 멈춤/재생 버튼 */
 function AutoplayButton({ playing, onClick, label }: { playing: boolean; onClick: () => void; label: string }) {
@@ -40,34 +30,79 @@ function AutoplayButton({ playing, onClick, label }: { playing: boolean; onClick
   );
 }
 
-/** 홈의 '내 서비스' 아이콘 그리드 (9개 + 전체) */
+const PAGE_SIZE = 8;
+
+function chunk<T>(list: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
+}
+
+/**
+ * 홈의 '내 서비스'. 큰 아이콘 4×2 한 쪽씩 좌우로 넘긴다.
+ * 내 서비스 쪽 다음에 나머지 서비스 쪽이 이어지고, 마지막 칸은 '전체'.
+ */
 export function MyServicesCard() {
   const { t } = useApp();
   const fav = useFavorites();
+  const car = useSnapCarousel();
+
+  // 내 서비스 → 나머지 서비스 → '전체'를 빈칸 없이 이어 8개씩 나눈다.
+  const rest = SERVICES.filter((s) => !fav.has(s.id));
+  const pages = chunk<Service | "all">([...fav.services, ...rest, "all"], PAGE_SIZE).map((items) => ({
+    title: items.some((s) => s !== "all" && fav.has(s.id)) ? t("myServices") : t("moreServices"),
+    items,
+  }));
+
+  const current = pages[Math.min(car.active, pages.length - 1)];
+
   return (
-    <section className="relative z-10 -mt-8 lg:mt-0 bg-white rounded-3xl shadow-card border border-slate-200/70 px-1.5 sm:px-3 pt-3 pb-2">
-      <div className="flex items-center justify-between px-2.5 mb-1">
-        <h2 className="font-bold text-[15px]">{t("myServices")}</h2>
-        <Link href="/services#edit" className="inline-flex items-center gap-0.5 text-xs text-slate-500 hover:text-brand-700">
+    <section className="bg-white rounded-3xl shadow-card border border-slate-200/70 pt-4 pb-3">
+      <div className="flex items-center gap-2 px-4 mb-2">
+        <h2 className="font-bold text-[17px]">{current.title}</h2>
+        <span className="text-xs text-slate-400 tabular-nums" aria-hidden>
+          {Math.min(car.active, pages.length - 1) + 1}/{pages.length}
+        </span>
+        <Link href="/services#edit" className="ml-auto inline-flex items-center gap-0.5 text-[13px] text-slate-500 hover:text-brand-700">
           {t("edit")}
-          <ChevronRight size={14} aria-hidden />
+          <ChevronRight size={15} aria-hidden />
         </Link>
       </div>
-      <ul className="grid grid-cols-5 lg:grid-cols-10 gap-y-1">
-        {fav.services.map((s) => (
-          <li key={s.id}>
-            <ServiceTile service={s} />
-          </li>
+
+      <div
+        {...car.scrollerProps}
+        className="no-scrollbar flex overflow-x-auto snap-x snap-mandatory select-none cursor-grab active:cursor-grabbing"
+      >
+        {pages.map((page, pi) => (
+          <ul
+            key={pi}
+            aria-label={`${page.title} ${pi + 1}/${pages.length}`}
+            className="w-full shrink-0 snap-start grid grid-cols-4 gap-y-2 px-2 sm:px-4"
+          >
+            {page.items.map((s) => (
+              <li key={s === "all" ? "all" : s.id}>
+                {s === "all" ? <AllServicesTile size="xl" /> : <ServiceTile service={s} size="xl" />}
+              </li>
+            ))}
+          </ul>
         ))}
-        <li>
-          <AllServicesTile />
-        </li>
-      </ul>
+      </div>
+
+      <div className="mt-2">
+        <CarouselControls
+          count={pages.length}
+          active={car.active}
+          onGo={(i) => car.goTo(i)}
+          onPrev={car.prev}
+          onNext={() => car.next()}
+          label={t("myServices")}
+        />
+      </div>
     </section>
   );
 }
 
-/** 알림 띠: 한 줄씩 위로 넘어가는 공지 (중국 앱의 '头条' 띠) */
+/** 알림 띠: 한 줄씩 위로 넘어가는 공지 */
 export function NoticeTicker() {
   const { t, tr } = useApp();
   const { items, done } = useChecklistProgress();
@@ -91,9 +126,9 @@ export function NoticeTicker() {
   const auto = useAutoplay(3800, () => setIndex((i) => i + 1));
 
   return (
-    <div {...auto.holdProps} className="flex items-center gap-2.5 bg-white rounded-2xl border border-slate-200/70 shadow-card h-12 pl-3.5 pr-1.5">
-      <span className="shrink-0 inline-flex items-center gap-1 text-brand-700 font-extrabold text-[13px]">
-        <Megaphone size={16} aria-hidden />
+    <div {...auto.holdProps} className="flex items-center gap-2.5 bg-white rounded-2xl border border-slate-200/70 shadow-card h-12 pl-3 pr-1.5">
+      <span className="shrink-0 inline-flex items-center gap-1.5 text-brand-700 font-extrabold text-[13px]">
+        <Image src="/art/notice.png" alt="" width={44} height={44} className="w-[22px] h-[22px]" />
         {t("notice")}
       </span>
       <span className="w-px h-4 bg-slate-200 shrink-0" aria-hidden />
@@ -119,73 +154,57 @@ export function NoticeTicker() {
   );
 }
 
-type Banner = { href: string; title: DictKey; sub: DictKey; icon: LucideIcon; color: string };
+type Banner = { href: string; title: DictKey; sub: DictKey; art: string; bg: string; accent: string };
 
+/** 기능 소개 배너. 연한 단색 바탕 + 3D 그림 (Microsoft Fluent Emoji · MIT) */
 const BANNERS: Banner[] = [
-  { href: "/jobs-housing#lease-check", title: "bannerHousingTitle", sub: "housingCheckTitle", icon: ShieldCheck, color: "from-rose-500 to-orange-400" },
-  { href: "/events#programs", title: "bannerKiipTitle", sub: "bannerKiipSub", icon: GraduationCap, color: "from-indigo-500 to-sky-400" },
-  { href: "/help#wages", title: "bannerWageTitle", sub: "bannerWageSub", icon: HandCoins, color: "from-amber-500 to-yellow-400" },
-  { href: "/chat", title: "bannerAiTitle", sub: "bannerAiSub", icon: Sparkles, color: "from-violet-600 to-fuchsia-500" },
+  { href: "/jobs-housing#lease-check", title: "bannerHousingTitle", sub: "housingCheckTitle", art: "/art/banner-housing.png", bg: "bg-[#fdeee9]", accent: "text-[#c2410c]" },
+  { href: "/events#programs", title: "bannerKiipTitle", sub: "bannerKiipSub", art: "/art/programs.png", bg: "bg-[#e9effd]", accent: "text-[#3446b3]" },
+  { href: "/help#wages", title: "bannerWageTitle", sub: "bannerWageSub", art: "/art/banner-wage.png", bg: "bg-[#fdf5de]", accent: "text-[#9a6700]" },
+  { href: "/chat", title: "bannerAiTitle", sub: "bannerAiSub", art: "/art/chat.png", bg: "bg-[#efeafc]", accent: "text-[#6d3fd1]" },
 ];
 
-/** 좌우로 넘기는 배너. 몇 초마다 저절로 넘어가고, 손으로 넘기거나 마우스를 올리면 멈춘다. */
+/** 기능 소개 배너. 저절로 넘어가고, 마우스로 끌거나 화살표·점을 눌러 넘길 수 있다. */
 export function BannerCarousel() {
   const { t } = useApp();
-  const scroller = useRef<HTMLDivElement>(null);
-  const lastTouch = useRef(0);
-  const [active, setActive] = useState(0);
-
-  const slideWidth = () => {
-    const first = scroller.current?.firstElementChild as HTMLElement | null;
-    return first ? first.offsetWidth + 12 : 1;
-  };
-
+  const car = useSnapCarousel();
   const auto = useAutoplay(4500, () => {
-    const el = scroller.current;
-    // 손으로 넘긴 직후에는 기다린다.
-    if (!el || Date.now() - lastTouch.current < 6000) return;
-    const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
-    el.scrollTo({ left: atEnd ? 0 : el.scrollLeft + slideWidth(), behavior: "smooth" });
+    // 직접 넘긴 직후에는 기다린다.
+    if (Date.now() - car.lastManual.current < 6000) return;
+    car.next(false);
   });
-
-  const touched = () => {
-    lastTouch.current = Date.now();
-  };
 
   return (
     <div {...auto.holdProps}>
       <div
-        ref={scroller}
-        onScroll={(e) => setActive(Math.round(e.currentTarget.scrollLeft / slideWidth()))}
-        onPointerDown={touched}
-        onWheel={touched}
-        className="no-scrollbar flex gap-3 overflow-x-auto snap-x snap-mandatory -mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0 sm:scroll-px-0"
+        {...car.scrollerProps}
+        className="no-scrollbar flex gap-3 overflow-x-auto snap-x snap-mandatory -mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0 sm:scroll-px-0 select-none cursor-grab active:cursor-grabbing"
       >
-        {BANNERS.map((b) => {
-          const Icon = b.icon;
-          return (
-            <Link
-              key={b.href}
-              href={b.href}
-              className={`snap-start shrink-0 w-[86%] sm:w-[calc(50%-0.375rem)] h-[108px] rounded-2xl bg-gradient-to-br ${b.color} text-white px-4 relative overflow-hidden flex flex-col justify-center`}
-            >
-              <span className="absolute -right-8 -top-10 w-32 h-32 rounded-full bg-white/15" aria-hidden />
-              <Icon size={58} strokeWidth={1.6} className="absolute right-4 bottom-3 text-white/45" aria-hidden />
-              <p className="relative text-[17px] font-bold leading-snug pr-16 line-clamp-2">{t(b.title)}</p>
-              <p className="relative text-[13px] text-white/90 mt-1 pr-16 truncate">{t(b.sub)}</p>
-            </Link>
-          );
-        })}
-      </div>
-      <div className="flex items-center justify-center gap-1.5 mt-1">
-        {BANNERS.map((b, i) => (
-          <span
+        {BANNERS.map((b) => (
+          <Link
             key={b.href}
-            aria-hidden
-            className={`h-1.5 rounded-full transition-all ${i === active ? "w-4 bg-brand-600" : "w-1.5 bg-slate-300"}`}
-          />
+            href={b.href}
+            draggable={false}
+            className={`snap-start shrink-0 w-[86%] sm:w-[calc(50%-0.375rem)] h-[120px] rounded-2xl ${b.bg} pl-5 pr-2 flex items-center gap-2 hover:brightness-[0.98]`}
+          >
+            <span className="flex-1 min-w-0">
+              <span className={`block text-[13px] font-semibold ${b.accent}`}>{t(b.sub)}</span>
+              <span className="block mt-1 text-[17px] font-bold leading-snug text-ink line-clamp-2 ko-keep">{t(b.title)}</span>
+            </span>
+            <Image src={b.art} alt="" width={192} height={192} draggable={false} className="w-[88px] h-[88px] shrink-0 object-contain" />
+          </Link>
         ))}
-        <AutoplayButton playing={auto.playing} onClick={auto.toggle} label={t("banner")} />
+      </div>
+      <div className="mt-1.5">
+        <CarouselControls
+          count={car.count || BANNERS.length}
+          active={car.active}
+          onGo={(i) => car.goTo(i)}
+          onPrev={car.prev}
+          onNext={() => car.next()}
+          autoplay={auto}
+          label={t("banner")}
+        />
       </div>
     </div>
   );

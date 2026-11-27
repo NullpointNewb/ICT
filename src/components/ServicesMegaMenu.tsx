@@ -70,7 +70,7 @@ export function ServicesMegaMenu() {
                         onNavigate={close}
                         className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-[15px] text-slate-700 hover:bg-slate-50 hover:text-brand-700"
                       >
-                        <ServiceIcon icon={s.icon} color={s.color} size="sm" />
+                        <ServiceIcon icon={s.icon} color={s.color} art={s.art} size="sm" />
                         <span className="min-w-0 truncate">{tr(s.label)}</span>
                       </ServiceLink>
                     </li>

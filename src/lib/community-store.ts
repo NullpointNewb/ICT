@@ -1,6 +1,5 @@
-import { promises as fs } from "fs";
-import path from "path";
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "crypto";
+import { dataFile, readJson, serialized, writeJson } from "./json-file";
 
 /**
  * 커뮤니티 게시글 저장소 (MVP용 JSON 파일).
@@ -61,7 +60,7 @@ function toPublic(p: StoredPost): Post {
   };
 }
 
-const DATA_FILE =path.join(process.cwd(), "data", "community.json");
+const DATA_FILE = dataFile("community.json");
 
 const SEED: Post[] = [
   {
@@ -101,29 +100,12 @@ const SEED: Post[] = [
   },
 ];
 
-async function readAll(): Promise<StoredPost[]> {
-  try {
-    const raw = await fs.readFile(DATA_FILE, "utf8");
-    return JSON.parse(raw) as StoredPost[];
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") return SEED;
-    throw err;
-  }
+function readAll(): Promise<StoredPost[]> {
+  return readJson<StoredPost[]>(DATA_FILE, SEED);
 }
 
-async function writeAll(posts: StoredPost[]) {
-  await fs.mkdir(path.dirname(DATA_FILE), { recursive: true });
-  const tmp = `${DATA_FILE}.${process.pid}.tmp`;
-  await fs.writeFile(tmp, JSON.stringify(posts, null, 2), "utf8");
-  await fs.rename(tmp, DATA_FILE);
-}
-
-// 동시에 들어온 쓰기 요청이 서로 덮어쓰지 않도록 순서대로 처리한다.
-let queue: Promise<unknown> = Promise.resolve();
-function serialized<T>(task: () => Promise<T>): Promise<T> {
-  const run = queue.then(task, task);
-  queue = run.catch(() => undefined);
-  return run;
+function writeAll(posts: StoredPost[]) {
+  return writeJson(DATA_FILE, posts);
 }
 
 export async function listPosts(): Promise<Post[]> {
@@ -132,6 +114,19 @@ export async function listPosts(): Promise<Post[]> {
     .filter((p) => !isHidden(p))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map(toPublic);
+}
+
+/**
+ * 관리자용: 신고가 쌓여 숨겨진 글까지 모두 돌려준다 (신고함에서 대상이 남아 있는지 확인할 때).
+ * 숨겨진 댓글도 포함한다.
+ */
+export async function listAllPostsForAdmin(): Promise<(Post & { hidden: boolean })[]> {
+  const posts = await readAll();
+  return posts.map((p) => ({
+    ...toPublic(p),
+    replies: p.replies.map(publicReply),
+    hidden: isHidden(p),
+  }));
 }
 
 /** 새 글을 저장하고, 삭제할 때 쓸 작성자 토큰을 함께 돌려준다 (토큰 원문은 저장하지 않는다). */
@@ -228,5 +223,31 @@ export function reportItem(
       await writeAll(posts);
     }
     return { ok: true, value: { hidden: isHidden(target) } };
+  });
+}
+
+/** 게시글 삭제 (관리자 전용 — 권한 확인은 API에서 한다). 없으면 false. */
+export function deletePost(postId: string): Promise<boolean> {
+  return serialized(async () => {
+    const posts = await readAll();
+    const next = posts.filter((p) => p.id !== postId);
+    if (next.length === posts.length) return false;
+    await writeAll(next);
+    return true;
+  });
+}
+
+/** 댓글 삭제 (관리자 전용). 삭제 후의 게시글, 없으면 null. */
+export function deleteReply(postId: string, replyId: string): Promise<Post | null> {
+  return serialized(async () => {
+    const posts = await readAll();
+    const post = posts.find((p) => p.id === postId);
+    if (!post) return null;
+    const replies = post.replies.filter((r) => r.id !== replyId);
+    if (replies.length === post.replies.length) return null;
+    post.replies = replies;
+    await writeAll(posts);
+    // 작성자 토큰 해시·신고자 정보가 밖으로 나가지 않게 공개용 모양으로 돌려준다.
+    return toPublic(post);
   });
 }

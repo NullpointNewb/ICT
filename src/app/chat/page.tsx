@@ -3,7 +3,7 @@
 import { Bot, MessageCircle, Plus, SendHorizontal } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useApp } from "@/lib/app-context";
-import { usePersistentState } from "@/lib/store";
+import { useAccountState } from "@/lib/progress-context";
 import { useHashChange } from "@/lib/use-hash";
 
 type Msg = { role: "user" | "assistant"; content: string };
@@ -11,8 +11,8 @@ const NO_MESSAGES: Msg[] = [];
 
 export default function ChatPage() {
   const { t, lang, region, userType } = useApp();
-  // 대화 기록은 이 브라우저에만 저장된다.
-  const [messages, setMessages] = usePersistentState<Msg[]>("settle.chat", NO_MESSAGES);
+  // 대화 기록: 로그인하면 내 계정에, 아니면 이 브라우저에만 저장된다.
+  const [messages, setMessages] = useAccountState<Msg[]>("chat", NO_MESSAGES);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);

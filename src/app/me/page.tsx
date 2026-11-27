@@ -22,9 +22,11 @@ import { useApp } from "@/lib/app-context";
 import { useChecklistProgress } from "@/lib/checklist-progress";
 import { useFavorites } from "@/lib/favorites";
 import { LANG_LABELS, REGION_LABELS, USER_TYPE_LABELS } from "@/lib/i18n";
+import { useAccountState } from "@/lib/progress-context";
 import { usePersistentState } from "@/lib/store";
 import { openPanel } from "@/lib/ui-store";
 import { AVATAR } from "@/components/avatar";
+import { AccountCard } from "@/components/AccountButton";
 import { Sheet } from "@/components/Sheet";
 import { ProgressBar } from "@/components/UserTypePicker";
 
@@ -36,7 +38,8 @@ export default function MePage() {
   const { t, tr, lang, region, userType } = useApp();
   const { items, doneCount, percent } = useChecklistProgress();
   const fav = useFavorites();
-  const [messages] = usePersistentState<Msg[]>("settle.chat", NO_MESSAGES);
+  // AI 상담 기록은 로그인하면 계정에, 아니면 이 브라우저에 저장된다.
+  const [messages] = useAccountState<Msg[]>("chat", NO_MESSAGES);
   const [, setOnboarded] = usePersistentState<boolean>("settle.onboarded", false);
   const [confirmClear, setConfirmClear] = useState(false);
   const questions = messages.filter((m) => m.role === "user").length;
@@ -105,6 +108,11 @@ export default function MePage() {
           ))}
         </ul>
       </section>
+
+      {/* 계정: 로그인 전에는 로그인·가입, 로그인 후에는 계정 정보·관리자 메뉴·로그아웃 */}
+      <div className="mt-4">
+        <AccountCard />
+      </div>
 
       {/* 정착 현황 */}
       <Link
