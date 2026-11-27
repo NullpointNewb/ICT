@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Briefcase,
   CalendarDays,
   ChevronRight,
   CircleHelp,
@@ -10,6 +11,8 @@ import {
   Lightbulb,
   MessageCircle,
   PartyPopper,
+  TrainFront,
+  House,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -33,8 +36,33 @@ type FeedItem = {
   title: string;
   meta?: React.ReactNode;
   icon: LucideIcon;
+  /** 커버 그라데이션 (팁 카드는 배경·글자 색) */
   color: string;
+  /** 커버에 크게 넣는 그림 문자 */
+  emoji?: string;
 };
+
+/**
+ * 카드 커버에 쓰는 그림 문자. 사진이 없어도 항목마다 달라 보이게 한다.
+ * 데이터의 한국어 이름에 들어 있는 낱말로 고르고, 없으면 기본값을 쓴다 (데이터가 바뀌어도 깨지지 않게).
+ */
+const EMOJI_RULES: [RegExp, string][] = [
+  [/영화/, "🎬"],
+  [/불꽃/, "🎆"],
+  [/고래/, "🐋"],
+  [/군항제|벚꽃/, "🌸"],
+  [/유등|연등|등불/, "🏮"],
+  [/KIIP|사회통합/, "📖"],
+  [/가족/, "👨‍👩‍👧"],
+  [/근로자|주말/, "🛠️"],
+  [/TOPIK|시험/, "📝"],
+  [/직업|훈련|내일배움/, "💼"],
+];
+const emojiFor = (ko: string, fallback: string) => EMOJI_RULES.find(([re]) => re.test(ko))?.[1] ?? fallback;
+
+const POST_EMOJI: Record<PostCategory, string> = { question: "🙋", tip: "💡", mentor: "🤝", meetup: "☕" };
+const PROGRAM_COLORS = ["from-orange-400 to-red-500", "from-amber-400 to-orange-500", "from-rose-400 to-pink-500"];
+const FESTIVAL_COLORS = ["from-fuchsia-400 to-purple-600", "from-violet-400 to-indigo-500", "from-pink-400 to-fuchsia-500"];
 
 const POST_STYLE: Record<PostCategory, { key: DictKey; icon: LucideIcon; color: string }> = {
   question: { key: "catQuestion", icon: CircleHelp, color: "from-sky-400 to-blue-500" },
@@ -86,6 +114,7 @@ export function HomeFeed() {
         title: p.title,
         icon: style.icon,
         color: style.color,
+        emoji: POST_EMOJI[p.category],
         meta: (
           <>
             <span className="w-4 h-4 rounded-full bg-slate-200 text-slate-600 text-[9px] font-bold flex items-center justify-center shrink-0" aria-hidden>
@@ -108,7 +137,8 @@ export function HomeFeed() {
     tag: t("program"),
     title: tr(p.name),
     icon: GraduationCap,
-    color: "from-orange-400 to-red-500",
+    color: PROGRAM_COLORS[i % PROGRAM_COLORS.length],
+    emoji: emojiFor(p.name.ko, "📚"),
     meta: (
       <>
         <Users size={12} className="shrink-0" aria-hidden />
@@ -124,7 +154,8 @@ export function HomeFeed() {
     tag: `${t("festival")} · ${tr(REGION_LABELS[f.region])}`,
     title: tr(f.name),
     icon: PartyPopper,
-    color: "from-fuchsia-400 to-purple-600",
+    color: FESTIVAL_COLORS[i % FESTIVAL_COLORS.length],
+    emoji: emojiFor(f.name.ko, "🎉"),
     meta: (
       <>
         <CalendarDays size={12} className="shrink-0" aria-hidden />
@@ -133,18 +164,19 @@ export function HomeFeed() {
     ),
   }));
 
+  // 팁은 출처마다 색을 달리한다 (일자리: 노랑, 교통: 하늘, 집 계약: 분홍).
   const tipItems: FeedItem[] = interleave([
-    JOB_TIPS.slice(0, 2).map((tip, i) => ({ tip, i, tag: t("tipJobs"), href: "/jobs-housing#jobs", key: "job" })),
-    TRANSPORT_TIPS.slice(0, 2).map((tip, i) => ({ tip, i, tag: t("tipTransport"), href: "/guide#transport", key: "transport" })),
-    HOUSING_CHECKS.slice(0, 2).map((tip, i) => ({ tip, i, tag: t("tipHousing"), href: "/jobs-housing#lease-check", key: "housing" })),
-  ]).map(({ tip, i, tag, href, key }) => ({
+    JOB_TIPS.slice(0, 2).map((tip, i) => ({ tip, i, tag: t("tipJobs"), href: "/jobs-housing#jobs", key: "job", icon: Briefcase, color: "amber" })),
+    TRANSPORT_TIPS.slice(0, 2).map((tip, i) => ({ tip, i, tag: t("tipTransport"), href: "/guide#transport", key: "transport", icon: TrainFront, color: "sky" })),
+    HOUSING_CHECKS.slice(0, 2).map((tip, i) => ({ tip, i, tag: t("tipHousing"), href: "/jobs-housing#lease-check", key: "housing", icon: House, color: "rose" })),
+  ]).map(({ tip, i, tag, href, key, icon, color }) => ({
     key: `tip-${key}-${i}`,
     kind: "tip" as const,
     href,
     tag,
     title: tr(tip),
-    icon: Lightbulb,
-    color: "",
+    icon,
+    color,
   }));
 
   const items =
@@ -192,19 +224,26 @@ export function HomeFeed() {
   );
 }
 
+const TIP_TONE: Record<string, { card: string; tag: string }> = {
+  amber: { card: "bg-amber-50 border-amber-200/70 hover:border-amber-300", tag: "text-amber-700" },
+  sky: { card: "bg-sky-50 border-sky-200/70 hover:border-sky-300", tag: "text-sky-700" },
+  rose: { card: "bg-rose-50 border-rose-200/70 hover:border-rose-300", tag: "text-rose-700" },
+};
+
 function FeedCard({ item, tall }: { item: FeedItem; tall: boolean }) {
   const Icon = item.icon;
   if (item.kind === "tip") {
+    const tone = TIP_TONE[item.color] ?? TIP_TONE.amber;
     return (
-      <Link
-        href={item.href}
-        className="mb-3 break-inside-avoid block rounded-2xl bg-amber-50 border border-amber-200/70 p-3.5 hover:border-amber-300 transition-colors"
-      >
-        <span className="inline-flex items-center gap-1 rounded-full bg-white text-amber-700 text-[11px] font-bold px-2 py-0.5">
-          <Lightbulb size={12} aria-hidden />
+      <Link href={item.href} className={`mb-3 break-inside-avoid block rounded-2xl border p-3.5 transition-colors ${tone.card}`}>
+        <span className={`inline-flex items-center gap-1 rounded-full bg-white text-[11px] font-bold px-2 py-0.5 ${tone.tag}`}>
+          <Icon size={12} aria-hidden />
           {item.tag}
         </span>
-        <p className="mt-2 text-[14px] leading-relaxed text-slate-800 line-clamp-6">{item.title}</p>
+        <p className="mt-2 text-[14px] leading-relaxed text-slate-800 line-clamp-6">
+          <Lightbulb size={14} className={`inline -mt-0.5 mr-1 ${tone.tag}`} aria-hidden />
+          {item.title}
+        </p>
       </Link>
     );
   }
@@ -213,10 +252,20 @@ function FeedCard({ item, tall }: { item: FeedItem; tall: boolean }) {
       href={item.href}
       className="mb-3 break-inside-avoid block rounded-2xl bg-white border border-slate-200/70 shadow-card overflow-hidden hover:-translate-y-0.5 hover:shadow-md transition-all"
     >
-      <div className={`relative ${tall ? "h-28" : "h-20"} bg-gradient-to-br ${item.color}`}>
+      <div className={`relative ${tall ? "h-28" : "h-20"} bg-gradient-to-br ${item.color} overflow-hidden`}>
         <span className="absolute -left-6 -bottom-8 w-24 h-24 rounded-full bg-white/15" aria-hidden />
-        <Icon size={tall ? 46 : 36} strokeWidth={1.7} className="absolute right-3 bottom-2.5 text-white/85" aria-hidden />
-        <span className="absolute left-2.5 top-2.5 max-w-[80%] truncate rounded-full bg-black/15 text-white text-[11px] font-semibold px-2 py-0.5">
+        <span className="absolute right-6 -top-6 w-14 h-14 rounded-full bg-white/10" aria-hidden />
+        {item.emoji ? (
+          <span
+            className={`absolute right-2.5 bottom-1 leading-none rotate-[-8deg] drop-shadow-[0_4px_6px_rgb(0_0_0/0.18)] ${tall ? "text-[52px]" : "text-[40px]"}`}
+            aria-hidden
+          >
+            {item.emoji}
+          </span>
+        ) : (
+          <Icon size={tall ? 46 : 36} strokeWidth={1.7} className="absolute right-3 bottom-2.5 text-white/85" aria-hidden />
+        )}
+        <span className="absolute left-2.5 top-2.5 max-w-[75%] truncate rounded-full bg-black/15 text-white text-[11px] font-semibold px-2 py-0.5">
           {item.tag}
         </span>
       </div>

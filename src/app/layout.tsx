@@ -25,6 +25,7 @@ export const metadata: Metadata = {
   },
   description,
   applicationName: "동남권 정착 도우미",
+  appleWebApp: { capable: true, title: "정착 도우미", statusBarStyle: "default" },
   openGraph: {
     type: "website",
     siteName: "동남권 정착 도우미",

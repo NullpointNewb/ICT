@@ -12,6 +12,7 @@ import { DESKTOP_NAV, isActive, titleKeyFor } from "./nav-items";
 import { MiniAppMenu } from "./MiniAppMenu";
 import { ServicesMegaMenu } from "./ServicesMegaMenu";
 import { AVATAR } from "./avatar";
+import { Logo } from "./Logo";
 
 /**
  * 상단바.
@@ -196,9 +197,7 @@ function DesktopBar() {
     <div className="hidden lg:block relative bg-white/90 backdrop-blur-md border-b border-slate-200/80">
       <div className="max-w-6xl mx-auto px-6 h-16 flex items-center gap-3">
         <Link href="/" className="flex items-center gap-2 shrink-0" aria-label={t("appName")}>
-          <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white flex items-center justify-center text-lg" aria-hidden>
-            🌊
-          </span>
+          <Logo className="w-9 h-9 shrink-0" />
           <span className="hidden xl:inline font-bold text-brand-900 text-lg whitespace-nowrap">{t("appName")}</span>
         </Link>
 
