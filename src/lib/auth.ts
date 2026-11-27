@@ -1,17 +1,31 @@
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual, type ScryptOptions } from "crypto";
 import { cookies } from "next/headers";
+import { blindIndex, decrypt, encrypt } from "./field-crypto";
 import { dataFile, readJson, serialized, writeJson } from "./json-file";
 
 /**
  * 회원 계정과 로그인 세션 (서버 전용).
  * - 비밀번호: scrypt + 사용자별 랜덤 salt. 원문은 저장하지 않는다.
+ * - 이메일·닉네임: AES-256-GCM으로 암호화해 저장하고, 찾을 때는 HMAC 블라인드 인덱스를 쓴다.
+ *   파일만으로는 누가 가입했는지 알 수 없다. (키: AUTH_SECRET, field-crypto.ts 참고)
  * - 세션: 랜덤 토큰을 HttpOnly 쿠키로 주고, 서버에는 토큰의 SHA-256 해시만 저장한다.
  *   파일이 유출돼도 쿠키를 만들어 낼 수 없고, 로그아웃하면 즉시 무효가 된다.
  * 저장은 커뮤니티와 같은 data/*.json MVP 방식이다. 실제 서비스에서는 DB로 바꿔야 한다.
  */
 
 export type PublicUser = { id: string; email: string; nickname: string; createdAt: string };
-type StoredUser = PublicUser & { passwordHash: string };
+type Profile = { email: string; nickname: string };
+/** 파일에 저장되는 모양: 개인정보는 profile 암호문 안에만 있다. */
+type StoredUser = {
+  id: string;
+  emailIndex: string;
+  nicknameIndex: string;
+  profile: string;
+  passwordHash: string;
+  createdAt: string;
+};
+/** 암호화 이전 형식 (자동으로 바꾼다) */
+type LegacyUser = PublicUser & { passwordHash: string };
 type StoredSession = { tokenHash: string; userId: string; expiresAt: string };
 
 const USERS_FILE = dataFile("users.json");
@@ -89,11 +103,49 @@ function getDummyHash() {
 
 // ---------- 계정 ----------
 
-function toPublic({ id, email, nickname, createdAt }: StoredUser): PublicUser {
-  return { id, email, nickname, createdAt };
+/** 블라인드 인덱스 값 (닉네임은 대소문자를 구분하지 않고 중복을 막는다) */
+const emailIndex = (email: string) => blindIndex("email", email);
+const nicknameIndex = (nickname: string) => blindIndex("nickname", nickname.toLowerCase());
+
+async function toPublic(user: StoredUser): Promise<PublicUser> {
+  const { email, nickname } = await decrypt<Profile>(user.profile, user.id);
+  return { id: user.id, email, nickname, createdAt: user.createdAt };
+}
+
+async function encryptUser(id: string, profile: Profile, passwordHash: string, createdAt: string): Promise<StoredUser> {
+  return {
+    id,
+    emailIndex: await emailIndex(profile.email),
+    nicknameIndex: await nicknameIndex(profile.nickname),
+    profile: await encrypt(profile, id),
+    passwordHash,
+    createdAt,
+  };
 }
 
 const readUsers = () => readJson<StoredUser[]>(USERS_FILE, []);
+
+/**
+ * 예전 형식(이메일·닉네임 원문 저장) 계정을 암호화 형식으로 한 번 바꾼다.
+ * 쓰기 큐(serialized) 안에서 다시 큐를 기다리면 멈추므로, 각 함수가 큐에 들어가기 전에 호출한다.
+ */
+let migrated: Promise<void> | null = null;
+function ensureMigrated() {
+  migrated ??= serialized(async () => {
+    const users = await readJson<(StoredUser | LegacyUser)[]>(USERS_FILE, []);
+    if (!users.some((u) => "email" in u)) return;
+    const next = await Promise.all(
+      users.map((u) =>
+        "email" in u ? encryptUser(u.id, { email: u.email, nickname: u.nickname }, u.passwordHash, u.createdAt) : u,
+      ),
+    );
+    await writeJson(USERS_FILE, next);
+  });
+  migrated.catch(() => {
+    migrated = null;
+  });
+  return migrated;
+}
 
 export type SignupError = "email_taken" | "nickname_taken";
 
@@ -102,27 +154,28 @@ export async function createUser(input: {
   password: string;
   nickname: string;
 }): Promise<PublicUser | SignupError> {
-  // 해시는 느린 작업이므로 쓰기 순서 큐 밖에서 미리 계산한다.
+  await ensureMigrated();
+  // 해시·암호화는 느린 작업이므로 쓰기 순서 큐 밖에서 미리 계산한다.
   const passwordHash = await hashPassword(input.password);
+  const user = await encryptUser(
+    randomUUID(),
+    { email: input.email, nickname: input.nickname },
+    passwordHash,
+    new Date().toISOString(),
+  );
   return serialized(async () => {
     const users = await readUsers();
-    if (users.some((u) => u.email === input.email)) return "email_taken";
-    const nick = input.nickname.toLowerCase();
-    if (users.some((u) => u.nickname.toLowerCase() === nick)) return "nickname_taken";
-    const user: StoredUser = {
-      id: randomUUID(),
-      email: input.email,
-      nickname: input.nickname,
-      passwordHash,
-      createdAt: new Date().toISOString(),
-    };
+    if (users.some((u) => u.emailIndex === user.emailIndex)) return "email_taken";
+    if (users.some((u) => u.nicknameIndex === user.nicknameIndex)) return "nickname_taken";
     await writeJson(USERS_FILE, [...users, user]);
-    return toPublic(user);
+    return { id: user.id, email: input.email, nickname: input.nickname, createdAt: user.createdAt };
   });
 }
 
 export async function authenticate(email: string, password: string): Promise<PublicUser | null> {
-  const user = (await readUsers()).find((u) => u.email === email);
+  await ensureMigrated();
+  const index = await emailIndex(email);
+  const user = (await readUsers()).find((u) => u.emailIndex === index);
   if (!user) {
     await verifyPassword(password, await getDummyHash());
     return null;
@@ -165,6 +218,7 @@ export async function getCurrentUser(): Promise<PublicUser | null> {
   const tokenHash = hashToken(token);
   const session = (await readSessions()).find((s) => s.tokenHash === tokenHash);
   if (!session || session.expiresAt <= new Date().toISOString()) return null;
+  await ensureMigrated();
   const user = (await readUsers()).find((u) => u.id === session.userId);
   return user ? toPublic(user) : null;
 }
