@@ -47,10 +47,10 @@ export default function LoginPage() {
       }
     >
       <Field
-        label={t("email")}
-        type="email"
+        label={t("loginId")}
+        type="text"
         inputMode="email"
-        autoComplete="email"
+        autoComplete="username"
         autoCapitalize="none"
         spellCheck={false}
         maxLength={254}

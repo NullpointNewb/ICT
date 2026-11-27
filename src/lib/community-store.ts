@@ -97,3 +97,28 @@ export function addReply(postId: string, input: Omit<Reply, "id" | "createdAt">)
     return post;
   });
 }
+
+/** 게시글 삭제 (관리자 전용 — 권한 확인은 API에서 한다). 없으면 false. */
+export function deletePost(postId: string): Promise<boolean> {
+  return serialized(async () => {
+    const posts = await readAll();
+    const next = posts.filter((p) => p.id !== postId);
+    if (next.length === posts.length) return false;
+    await writeAll(next);
+    return true;
+  });
+}
+
+/** 댓글 삭제 (관리자 전용). 삭제 후의 게시글, 없으면 null. */
+export function deleteReply(postId: string, replyId: string): Promise<Post | null> {
+  return serialized(async () => {
+    const posts = await readAll();
+    const post = posts.find((p) => p.id === postId);
+    if (!post) return null;
+    const replies = post.replies.filter((r) => r.id !== replyId);
+    if (replies.length === post.replies.length) return null;
+    post.replies = replies;
+    await writeAll(posts);
+    return post;
+  });
+}

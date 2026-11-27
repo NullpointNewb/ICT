@@ -10,6 +10,8 @@ import {
   MessagesSquare,
   PenLine,
   ShieldAlert,
+  ShieldCheck,
+  Trash2,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -50,6 +52,7 @@ export default function CommunityPage() {
       const list = prev ?? [];
       return list.some((p) => p.id === post.id) ? list.map((p) => (p.id === post.id ? post : p)) : [post, ...list];
     });
+  const remove = (postId: string) => setPosts((prev) => (prev ?? []).filter((p) => p.id !== postId));
 
   const visible = (posts ?? []).filter(
     (p) => (region === "all" || p.region === region) && (category === "all" || p.category === category),
@@ -163,7 +166,7 @@ export default function CommunityPage() {
                       </span>
                     </p>
                   </button>
-                  {open && <PostDetail post={p} onUpdate={upsert} />}
+                  {open && <PostDetail post={p} onUpdate={upsert} onDelete={() => remove(p.id)} />}
                 </Card>
               </li>
             );
@@ -295,8 +298,24 @@ function PostForm({ onDone, onCancel }: { onDone: (p: Post) => void; onCancel: (
   );
 }
 
-function PostDetail({ post, onUpdate }: { post: Post; onUpdate: (p: Post) => void }) {
+/** 관리자 전용 삭제 요청. 성공하면 응답 본문, 실패하면 null. */
+async function adminDelete(body: { postId: string; replyId?: string }) {
+  try {
+    const res = await fetch("/api/posts", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return res.ok ? ((await res.json()) as { post?: Post }) : null;
+  } catch {
+    return null;
+  }
+}
+
+function PostDetail({ post, onUpdate, onDelete }: { post: Post; onUpdate: (p: Post) => void; onDelete: () => void }) {
   const { t } = useApp();
+  const { user } = useAuth();
+  const isAdmin = !!user?.isAdmin;
   const [nickname, setNickname, loggedIn] = useNickname();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -327,16 +346,67 @@ function PostDetail({ post, onUpdate }: { post: Post; onUpdate: (p: Post) => voi
     }
   }
 
+  async function removePost() {
+    if (busy || !window.confirm(t("confirmDeletePost"))) return;
+    setBusy(true);
+    setError(null);
+    const res = await adminDelete({ postId: post.id });
+    setBusy(false);
+    if (res) onDelete();
+    else setError(t("deleteFailed"));
+  }
+
+  async function removeReply(replyId: string) {
+    if (busy || !window.confirm(t("confirmDeleteReply"))) return;
+    setBusy(true);
+    setError(null);
+    const res = await adminDelete({ postId: post.id, replyId });
+    setBusy(false);
+    if (res?.post) onUpdate(res.post);
+    else setError(t("deleteFailed"));
+  }
+
   return (
     <div className="mt-3">
+      {isAdmin && (
+        <div className="mb-3 flex items-center justify-between gap-2 rounded-xl bg-red-50 border border-red-100 px-3 py-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-700">
+            <ShieldCheck size={14} aria-hidden />
+            {t("adminTools")}
+          </span>
+          <button
+            type="button"
+            onClick={removePost}
+            disabled={busy}
+            className="inline-flex items-center gap-1 h-8 rounded-full bg-red-600 text-white px-3 text-sm font-semibold hover:bg-red-700 disabled:opacity-50"
+          >
+            <Trash2 size={14} aria-hidden />
+            {t("deletePost")}
+          </button>
+        </div>
+      )}
       <p className="whitespace-pre-line text-slate-800 leading-relaxed">{post.body}</p>
       <ul className="mt-4 space-y-2 border-t border-slate-100 pt-3">
         {post.replies.map((r) => (
-          <li key={r.id} className="rounded-xl bg-slate-50 px-3 py-2">
-            <p className="text-xs text-slate-500">
-              {r.author} · {formatDate(r.createdAt)}
-            </p>
-            <p className="text-sm whitespace-pre-line">{r.body}</p>
+          <li key={r.id} className="rounded-xl bg-slate-50 px-3 py-2 flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-slate-500">
+                {r.author} · {formatDate(r.createdAt)}
+              </p>
+              <p className="text-sm whitespace-pre-line">{r.body}</p>
+            </div>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => removeReply(r.id)}
+                disabled={busy}
+                aria-label={t("deleteReply")}
+                title={t("deleteReply")}
+                className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 disabled:opacity-50"
+              >
+                <Trash2 size={15} aria-hidden />
+              </button>
+            )}
           </li>
         ))}
       </ul>

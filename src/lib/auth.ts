@@ -10,8 +10,13 @@ import { dataFile, readJson, serialized, writeJson } from "./json-file";
  * 저장은 커뮤니티와 같은 data/*.json MVP 방식이다. 실제 서비스에서는 DB로 바꿔야 한다.
  */
 
-export type PublicUser = { id: string; email: string; nickname: string; createdAt: string };
-type StoredUser = PublicUser & { passwordHash: string };
+export type PublicUser = { id: string; email: string; nickname: string; createdAt: string; isAdmin: boolean };
+type StoredUser = Omit<PublicUser, "isAdmin"> & {
+  passwordHash: string;
+  /** 관리자 계정만 가진다. 관리자는 이메일 대신 이 아이디로 로그인한다. */
+  role?: "admin";
+  loginId?: string;
+};
 type StoredSession = { tokenHash: string; userId: string; expiresAt: string };
 
 const USERS_FILE = dataFile("users.json");
@@ -89,11 +94,55 @@ function getDummyHash() {
 
 // ---------- 계정 ----------
 
-function toPublic({ id, email, nickname, createdAt }: StoredUser): PublicUser {
-  return { id, email, nickname, createdAt };
+function toPublic({ id, email, nickname, createdAt, role }: StoredUser): PublicUser {
+  return { id, email, nickname, createdAt, isAdmin: role === "admin" };
 }
 
 const readUsers = () => readJson<StoredUser[]>(USERS_FILE, []);
+
+// ---------- 관리자 계정 ----------
+
+/**
+ * 관리자 계정 (커뮤니티 글·댓글 삭제 권한).
+ * 서버가 처음 로그인·가입 요청을 받을 때 없으면 만든다. 이미 있으면 비밀번호를 바꾸지 않는다.
+ * 아이디·비밀번호는 ADMIN_ID / ADMIN_PASSWORD 환경 변수로 바꿀 수 있다.
+ */
+const ADMIN_ID = process.env.ADMIN_ID || "NewB";
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "NewB";
+
+let adminReady: Promise<void> | null = null;
+function ensureAdmin(): Promise<void> {
+  adminReady ??= (async () => {
+    const passwordHash = await hashPassword(ADMIN_PASSWORD);
+    await serialized(async () => {
+      const users = await readUsers();
+      if (users.some((u) => u.role === "admin" && u.loginId === ADMIN_ID)) return;
+      const nickTaken = users.some((u) => u.nickname.toLowerCase() === ADMIN_ID.toLowerCase());
+      const admin: StoredUser = {
+        id: randomUUID(),
+        email: "",
+        nickname: nickTaken ? `${ADMIN_ID} (관리자)` : ADMIN_ID,
+        passwordHash,
+        createdAt: new Date().toISOString(),
+        role: "admin",
+        loginId: ADMIN_ID,
+      };
+      await writeJson(USERS_FILE, [...users, admin]);
+    });
+  })().catch((err) => {
+    adminReady = null;
+    throw err;
+  });
+  return adminReady;
+}
+
+/** 로그인 입력값: '@'가 있으면 이메일, 없으면 관리자 아이디로 본다. */
+export function normalizeLoginId(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  if (v.includes("@")) return normalizeEmail(v);
+  const id = v.trim();
+  return id && id.length <= 50 ? id : null;
+}
 
 export type SignupError = "email_taken" | "nickname_taken";
 
@@ -104,6 +153,8 @@ export async function createUser(input: {
 }): Promise<PublicUser | SignupError> {
   // 해시는 느린 작업이므로 쓰기 순서 큐 밖에서 미리 계산한다.
   const passwordHash = await hashPassword(input.password);
+  // 관리자 닉네임을 일반 회원이 먼저 차지하지 못하게 한다.
+  await ensureAdmin();
   return serialized(async () => {
     const users = await readUsers();
     if (users.some((u) => u.email === input.email)) return "email_taken";
@@ -121,8 +172,12 @@ export async function createUser(input: {
   });
 }
 
-export async function authenticate(email: string, password: string): Promise<PublicUser | null> {
-  const user = (await readUsers()).find((u) => u.email === email);
+export async function authenticate(loginId: string, password: string): Promise<PublicUser | null> {
+  await ensureAdmin();
+  const users = await readUsers();
+  const user = loginId.includes("@")
+    ? users.find((u) => u.email === loginId)
+    : users.find((u) => u.role === "admin" && u.loginId === loginId);
   if (!user) {
     await verifyPassword(password, await getDummyHash());
     return null;
@@ -167,6 +222,12 @@ export async function getCurrentUser(): Promise<PublicUser | null> {
   if (!session || session.expiresAt <= new Date().toISOString()) return null;
   const user = (await readUsers()).find((u) => u.id === session.userId);
   return user ? toPublic(user) : null;
+}
+
+/** 지금 요청의 사용자가 관리자일 때만 그 사용자를 돌려준다. */
+export async function getAdminUser(): Promise<PublicUser | null> {
+  const user = await getCurrentUser();
+  return user?.isAdmin ? user : null;
 }
 
 /** 세션을 서버에서 지우고 쿠키도 지운다. */

@@ -3,11 +3,13 @@ import {
   POST_REGIONS,
   addPost,
   addReply,
+  deletePost,
+  deleteReply,
   listPosts,
   type PostCategory,
   type PostRegion,
 } from "@/lib/community-store";
-import { getCurrentUser } from "@/lib/auth";
+import { getAdminUser, getCurrentUser, isSameOriginJson } from "@/lib/auth";
 
 function str(v: unknown, max: number): string | null {
   if (typeof v !== "string") return null;
@@ -51,4 +53,35 @@ export async function POST(req: Request) {
 
   const post = await addPost({ author, country, region, category, title, body: text });
   return Response.json({ post }, { status: 201 });
+}
+
+/**
+ * 관리자 전용: 게시글 또는 댓글 삭제.
+ * { postId } → 게시글 삭제, { postId, replyId } → 댓글 삭제.
+ */
+export async function DELETE(req: Request) {
+  if (!isSameOriginJson(req)) return Response.json({ error: "forbidden" }, { status: 403 });
+  const admin = await getAdminUser();
+  if (!admin) return Response.json({ error: "forbidden" }, { status: 403 });
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await req.json()) as Record<string, unknown>;
+  } catch {
+    return Response.json({ error: "invalid_json" }, { status: 400 });
+  }
+
+  const postId = str(body.postId, 100);
+  if (!postId) return Response.json({ error: "invalid_request" }, { status: 400 });
+
+  if (body.replyId !== undefined) {
+    const replyId = str(body.replyId, 100);
+    if (!replyId) return Response.json({ error: "invalid_request" }, { status: 400 });
+    const post = await deleteReply(postId, replyId);
+    if (!post) return Response.json({ error: "not_found" }, { status: 404 });
+    return Response.json({ post });
+  }
+
+  if (!(await deletePost(postId))) return Response.json({ error: "not_found" }, { status: 404 });
+  return Response.json({ ok: true });
 }

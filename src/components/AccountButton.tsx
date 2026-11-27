@@ -71,10 +71,15 @@ export function AccountButton() {
           <div className="min-w-0">
             <p className="text-xs text-slate-500">{t("loggedInAs")}</p>
             <p className="font-bold truncate">{user.nickname}</p>
-            <p className="text-sm text-slate-600 truncate">{user.email}</p>
+            {user.isAdmin ? (
+              <p className="mt-0.5 inline-flex rounded-full bg-red-50 text-red-700 px-2 py-0.5 text-xs font-semibold">{t("admin")}</p>
+            ) : (
+              <p className="text-sm text-slate-600 truncate">{user.email}</p>
+            )}
           </div>
         </div>
-        <p className="mt-4 text-sm text-slate-500">
+        <p className="mt-4 text-sm text-slate-600">{t("progressSynced")}</p>
+        <p className="mt-1 text-sm text-slate-500">
           {t("joinedOn")} · {joined.getFullYear()}.{String(joined.getMonth() + 1).padStart(2, "0")}.
           {String(joined.getDate()).padStart(2, "0")}
         </p>

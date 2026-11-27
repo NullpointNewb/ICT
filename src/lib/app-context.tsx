@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { translate, type DictKey, type L, type Lang, type Region, type UserType } from "./i18n";
+import { useAccountState } from "./progress-context";
 import { usePersistentState } from "./store";
 
 type AppState = {
@@ -22,7 +23,7 @@ const AppContext = createContext<AppState | null>(null);
 export function AppProvider({ children }: { children: ReactNode }) {
   const [lang, setLang] = usePersistentState<Lang>("settle.lang", "ko");
   const [region, setRegion] = usePersistentState<Region>("settle.region", "all");
-  const [userType, setUserType] = usePersistentState<UserType>("settle.userType", "worker");
+  const [userType, setUserType] = useAccountState<UserType>("userType", "worker");
 
   useEffect(() => {
     document.documentElement.lang = lang;
