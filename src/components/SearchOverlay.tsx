@@ -224,7 +224,7 @@ function SearchPanel({ initial }: { initial: string }) {
                             }}
                             className="flex items-center gap-3 rounded-xl p-2 hover:bg-slate-50"
                           >
-                            <ServiceIcon icon={e.service!.icon} color={e.service!.color} size="sm" />
+                            <ServiceIcon icon={e.service!.icon} color={e.service!.color} art={e.service!.art} size="sm" />
                             <ResultText title={tr(e.title)} sub={e.sub && tr(e.sub)} />
                           </ServiceLink>
                         </li>

@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronRight, Stamp } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useApp } from "@/lib/app-context";
 import { REGION_LABELS } from "@/lib/i18n";
@@ -20,8 +21,8 @@ export function StampTeaser() {
       className="group block rounded-3xl bg-gradient-to-br from-cyan-50 via-white to-coral-50 border border-cyan-100 shadow-card p-5 sm:p-6 hover:shadow-md transition-shadow"
     >
       <div className="flex items-start gap-4">
-        <span className="w-12 h-12 shrink-0 rounded-2xl bg-cyan-600 text-white flex items-center justify-center -rotate-6 shadow" aria-hidden>
-          <Stamp size={24} />
+        <span className="w-12 h-12 shrink-0 rounded-2xl bg-white flex items-center justify-center shadow-sm ring-1 ring-cyan-100" aria-hidden>
+          <Image src="/art/stamp.png" alt="" width={96} height={96} className="w-9 h-9 object-contain" />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">

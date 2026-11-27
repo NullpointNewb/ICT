@@ -80,7 +80,7 @@ export function MiniAppMenu({ open, onClose, title }: { open: boolean; onClose: 
     <Sheet open={open} onClose={onClose} title={title} closeLabel={t("close")}>
       {service && (
         <div className="flex items-center gap-3 mb-5">
-          <ServiceIcon icon={service.icon} color={service.color} size="sm" />
+          <ServiceIcon icon={service.icon} color={service.color} art={service.art} size="sm" />
           <div className="min-w-0">
             <p className="font-semibold leading-tight truncate">{tr(service.label)}</p>
             <p className="text-xs text-slate-500 truncate">{t("appName")}</p>

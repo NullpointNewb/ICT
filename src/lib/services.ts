@@ -41,6 +41,8 @@ export type Service = {
   category: ServiceCategory;
   /** 앱 밖 공식 사이트·전화로 연결 */
   external?: boolean;
+  /** 아이콘 그림 (public/art, Microsoft Fluent Emoji 3D · MIT) */
+  art?: string;
 };
 
 export const SERVICE_CATEGORIES: { id: ServiceCategory; label: L }[] = [
@@ -232,6 +234,9 @@ export const SERVICES: Service[] = [
     category: "safety",
   },
 ];
+
+// 서비스 id와 같은 이름의 그림을 public/art에 둔다.
+for (const s of SERVICES) s.art = `/art/${s.id}.png`;
 
 export const MAX_FAVORITES = 9;
 
