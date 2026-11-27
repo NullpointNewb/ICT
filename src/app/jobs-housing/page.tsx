@@ -90,9 +90,9 @@ export default function JobsHousingPage() {
         title={t("navJobs")}
       />
 
-      {/* PC에서는 화면을 반으로 나눠 왼쪽 주거, 오른쪽 일자리 */}
-      <div className="grid gap-x-8 gap-y-10 lg:grid-cols-2 lg:items-start">
-      <section className="min-w-0">
+      {/* PC에서는 화면을 반으로 나눠 왼쪽 주거, 오른쪽 일자리. 가운데 경계선으로 구분한다 */}
+      <div className="grid gap-y-8 lg:grid-cols-2">
+      <section className="min-w-0 lg:pr-8">
       <SectionTitle icon={Home} id="housing">{t("housingTitle")}</SectionTitle>
       <h3 className="font-semibold text-slate-500 text-sm mb-2">{t("housingTypes")}</h3>
       <CardGrid cols={2}>
@@ -145,7 +145,7 @@ export default function JobsHousingPage() {
       </div>
       </section>
 
-      <section className="min-w-0">
+      <section className="min-w-0 border-t border-slate-200 pt-8 lg:border-t-0 lg:pt-0 lg:border-l lg:pl-8">
       <SectionTitle icon={Briefcase} id="jobs">{t("jobsTitle")}</SectionTitle>
       <LinkGrid links={jobLinks} />
 
