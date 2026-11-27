@@ -8,7 +8,7 @@ import { HERO_PHOTOS } from "@/data/photos";
 import { useAutoplay } from "@/lib/use-autoplay";
 import { useApp } from "@/lib/app-context";
 import { REGION_LABELS, USER_TYPE_LABELS } from "@/lib/i18n";
-import { SERVICE_BY_ID } from "@/lib/services";
+import { CATEGORY_TONE, SERVICE_BY_ID, type Service } from "@/lib/services";
 import { openPanel } from "@/lib/ui-store";
 
 /**
@@ -18,11 +18,11 @@ import { openPanel } from "@/lib/ui-store";
 export function HomeHero() {
   const { t, tr, region, userType } = useApp();
   // 이름은 '내 서비스'·전체 서비스와 같게 쓴다.
-  const actions: { href: string; label: string; art: string; sos?: boolean }[] = [
-    { href: "/checklist", label: tr(SERVICE_BY_ID.checklist.label), art: "/art/checklist.png" },
-    { href: "/map", label: tr(SERVICE_BY_ID.map.label), art: "/art/map.png" },
-    { href: "/jobs-housing", label: t("navJobs"), art: "/art/jobs.png" },
-    { href: "/help", label: tr(SERVICE_BY_ID.help.label), art: "/art/help.png", sos: true },
+  const actions: { href: string; label: string; service: Service; sos?: boolean }[] = [
+    { href: "/checklist", label: tr(SERVICE_BY_ID.checklist.label), service: SERVICE_BY_ID.checklist },
+    { href: "/map", label: tr(SERVICE_BY_ID.map.label), service: SERVICE_BY_ID.map },
+    { href: "/jobs-housing", label: t("navJobs"), service: SERVICE_BY_ID.jobs },
+    { href: "/help", label: tr(SERVICE_BY_ID.help.label), service: SERVICE_BY_ID.help, sos: true },
   ];
   // 배경 사진 (해운대 · 거제) 천천히 바꾸기
   const [photo, setPhoto] = useState(0);
@@ -65,7 +65,9 @@ export function HomeHero() {
             <p className="hidden lg:block mt-2 text-white/85 text-lg">{t("tagline")}</p>
             <div className="mt-2 lg:mt-4 flex items-center gap-1.5 text-xs lg:text-sm text-white/90">
               <MapPin size={14} className="shrink-0" aria-hidden />
-              <span className="font-medium truncate" aria-live="polite">{tr(HERO_PHOTOS[photo].name)}</span>
+              <span className="font-medium truncate" aria-live="polite">
+                {tr(HERO_PHOTOS[photo].name)}
+              </span>
               <span className="flex items-center ml-1">
                 {HERO_PHOTOS.map((p, i) => (
                   <button
@@ -76,7 +78,9 @@ export function HomeHero() {
                     aria-current={i === photo ? "true" : undefined}
                     className="h-6 px-[3px] inline-flex items-center group"
                   >
-                    <span className={`block h-1.5 rounded-full transition-all ${i === photo ? "w-4 bg-white" : "w-1.5 bg-white/50 group-hover:bg-white/80"}`} />
+                    <span
+                      className={`block h-1.5 rounded-full transition-all ${i === photo ? "w-4 bg-white" : "w-1.5 bg-white/50 group-hover:bg-white/80"}`}
+                    />
                   </button>
                 ))}
               </span>
@@ -105,6 +109,7 @@ export function HomeHero() {
 
         <ul className="mt-4 lg:mt-0 grid grid-cols-4 gap-1 sm:gap-2 lg:w-[460px] lg:shrink-0">
           {actions.map((a) => {
+            const Glyph = a.service.glyph;
             return (
               <li key={a.href}>
                 <Link
@@ -112,11 +117,10 @@ export function HomeHero() {
                   className="h-full flex flex-col items-center gap-2 rounded-2xl px-1 py-2 lg:py-4 lg:bg-white/10 lg:backdrop-blur-sm hover:bg-white/15 transition-colors active:scale-95"
                 >
                   <span
-                    className={`w-12 h-12 lg:w-14 lg:h-14 rounded-2xl flex items-center justify-center ${
-                      a.sos ? "bg-coral-50 ring-2 ring-coral-500" : "bg-white/90"
-                    } shadow-lg shadow-black/15`}
+                    className={`w-12 h-12 lg:w-14 lg:h-14 rounded-2xl flex items-center justify-center ${a.sos ? "bg-[#fff1ee]" : "bg-white"}`}
+                    style={{ color: CATEGORY_TONE[a.service.category].fg }}
                   >
-                    <Image src={a.art} alt="" width={96} height={96} className="w-[70%] h-[70%] object-contain" />
+                    <Glyph size={28} weight="duotone" aria-hidden />
                   </span>
                   <span className="text-[13px] lg:text-sm font-medium leading-tight text-center line-clamp-2 ko-keep">{a.label}</span>
                 </Link>

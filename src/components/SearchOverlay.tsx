@@ -10,7 +10,6 @@ import {
   MapPin,
   Scale,
   Search,
-  Sparkles,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -23,7 +22,7 @@ import { GROUP_LABEL, search, type SearchEntry, type SearchGroup } from "@/lib/s
 import { usePersistentState } from "@/lib/store";
 import { closeSearch, useUi } from "@/lib/ui-store";
 import { jumpWithinPage } from "@/lib/use-hash";
-import { ServiceIcon, ServiceLink } from "./ServiceTile";
+import { ServiceIcon, serviceIconProps, ServiceLink } from "./ServiceTile";
 
 const NO_RECENT: string[] = [];
 
@@ -86,8 +85,6 @@ function SearchPanel({ initial }: { initial: string }) {
     remember();
     inputRef.current?.blur();
   }
-
-  const askHref = `/chat#ask=${encodeURIComponent(q)}`;
 
   return (
     <div
@@ -192,21 +189,6 @@ function SearchPanel({ initial }: { initial: string }) {
             </div>
           ) : (
             <div className="space-y-5">
-              <Link
-                href={askHref}
-                onClick={onPick(askHref)}
-                className="flex items-center gap-3 rounded-2xl bg-gradient-to-r from-violet-50 to-fuchsia-50 border border-violet-100 p-3 hover:border-violet-300"
-              >
-                <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white flex items-center justify-center shrink-0">
-                  <Sparkles size={20} aria-hidden />
-                </span>
-                <span className="flex-1 min-w-0">
-                  <span className="block text-xs font-semibold text-violet-700">{t("askAI")}</span>
-                  <span className="block font-semibold truncate">“{q}”</span>
-                </span>
-                <ChevronRight size={18} className="text-violet-400 shrink-0" aria-hidden />
-              </Link>
-
               {groups.length === 0 && <p className="text-center text-slate-500 py-6">{t("searchNoMatch")}</p>}
 
               {groups.map(({ group, items }) => (
@@ -224,7 +206,7 @@ function SearchPanel({ initial }: { initial: string }) {
                             }}
                             className="flex items-center gap-3 rounded-xl p-2 hover:bg-slate-50"
                           >
-                            <ServiceIcon icon={e.service!.icon} color={e.service!.color} art={e.service!.art} size="sm" />
+                            <ServiceIcon {...serviceIconProps(e.service!)} size="sm" />
                             <ResultText title={tr(e.title)} sub={e.sub && tr(e.sub)} />
                           </ServiceLink>
                         </li>

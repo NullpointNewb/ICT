@@ -7,7 +7,7 @@ import { useFavorites } from "@/lib/favorites";
 import { serviceForPath } from "@/lib/services";
 import { openPanel, showToast } from "@/lib/ui-store";
 import { Sheet } from "./Sheet";
-import { ServiceIcon } from "./ServiceTile";
+import { ServiceIcon, serviceIconProps } from "./ServiceTile";
 
 /** 미니앱 상단바의 ··· 버튼을 누르면 나오는 메뉴 (위챗 미니프로그램 메뉴처럼 동그란 버튼 줄) */
 export function MiniAppMenu({ open, onClose, title }: { open: boolean; onClose: () => void; title: string }) {
@@ -80,7 +80,7 @@ export function MiniAppMenu({ open, onClose, title }: { open: boolean; onClose: 
     <Sheet open={open} onClose={onClose} title={title} closeLabel={t("close")}>
       {service && (
         <div className="flex items-center gap-3 mb-5">
-          <ServiceIcon icon={service.icon} color={service.color} art={service.art} size="sm" />
+          <ServiceIcon {...serviceIconProps(service)} size="sm" />
           <div className="min-w-0">
             <p className="font-semibold leading-tight truncate">{tr(service.label)}</p>
             <p className="text-xs text-slate-500 truncate">{t("appName")}</p>

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/lib/app-context";
 import { SERVICES, SERVICE_CATEGORIES } from "@/lib/services";
 import { jumpWithinPage } from "@/lib/use-hash";
-import { ServiceIcon, ServiceLink } from "./ServiceTile";
+import { ServiceIcon, serviceIconProps, ServiceLink } from "./ServiceTile";
 
 /**
  * PC 상단 메뉴의 '전체 서비스' 메가 메뉴.
@@ -70,7 +70,7 @@ export function ServicesMegaMenu() {
                         onNavigate={close}
                         className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-[15px] text-slate-700 hover:bg-slate-50 hover:text-brand-700"
                       >
-                        <ServiceIcon icon={s.icon} color={s.color} art={s.art} size="sm" />
+                        <ServiceIcon {...serviceIconProps(s)} size="sm" />
                         <span className="min-w-0 truncate">{tr(s.label)}</span>
                       </ServiceLink>
                     </li>

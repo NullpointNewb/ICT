@@ -259,3 +259,48 @@ li:nth-child(2n) > .animate-wiggle {
     transition: none !important;
   }
 }
+
+/* 생활 지도 핀: 분류 아이콘이 들어간 둥근 점 (+ 고른 곳은 이름표) */
+.place-pin {
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+}
+.place-pin__dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--pin);
+  border: 2.5px solid #fff;
+  box-shadow: 0 2px 6px rgb(15 23 42 / 0.35);
+  transition: transform 0.15s;
+}
+.place-pin__dot.is-approx {
+  border-style: dashed;
+}
+.place-pin:hover .place-pin__dot {
+  transform: scale(1.1);
+}
+.place-pin.is-selected .place-pin__dot {
+  border-width: 3.5px;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--pin) 25%, transparent), 0 3px 10px rgb(15 23 42 / 0.4);
+}
+.place-pin__label {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: #fff;
+  color: #0f172a;
+  font: 700 12px/1.5 var(--font-sans, sans-serif);
+  box-shadow: 0 1px 4px rgb(15 23 42 / 0.25);
+}
