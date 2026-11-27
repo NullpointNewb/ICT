@@ -1,0 +1,41 @@
+import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
+import "./globals.css";
+import { AppProvider } from "@/lib/app-context";
+import { Header } from "@/components/Header";
+import { BottomNav } from "@/components/BottomNav";
+import { Onboarding } from "@/components/Onboarding";
+
+const pretendard = localFont({
+  src: "./fonts/PretendardVariable.woff2",
+  variable: "--font-pretendard",
+  weight: "45 920",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: "동남권 정착 도우미 | Southeast Korea Settle Guide",
+  description:
+    "부산·울산·경남에 새로 온 외국인과 타지역 이주민을 위한 정착 도우미. 체크리스트, 생활 지도, 일자리·주거, AI 상담, 커뮤니티.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#0b7489",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="ko" className={`${pretendard.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col">
+        <AppProvider>
+          <Header />
+          <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 pb-safe">{children}</main>
+          <BottomNav />
+          <Onboarding />
+        </AppProvider>
+      </body>
+    </html>
+  );
+}

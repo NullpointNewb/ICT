@@ -1,0 +1,99 @@
+"use client";
+
+import { X } from "lucide-react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+
+/**
+ * 모바일에서는 아래에서 올라오는 시트, PC에서는 가운데 대화상자.
+ * 모든 팝업은 오른쪽 위 X 버튼과 아래쪽 버튼(기본: '닫기')으로 닫을 수 있다.
+ * 배경을 누르거나 Esc 키를 눌러도 닫힌다.
+ */
+export function Sheet({
+  open,
+  onClose,
+  title,
+  closeLabel,
+  children,
+  footer,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  closeLabel: string;
+  children: ReactNode;
+  /** 아래쪽 버튼 영역. 주지 않으면 '닫기' 버튼을 보여준다. */
+  footer?: ReactNode;
+}) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  // 부모가 다시 그려질 때마다 포커스가 튀지 않도록 최신 onClose만 참조한다.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    const prevFocus = document.activeElement as HTMLElement | null;
+    document.body.style.overflow = "hidden";
+    panelRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCloseRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+      prevFocus?.focus?.();
+    };
+  }, [open]);
+
+  if (!open) return null;
+
+  // 헤더처럼 backdrop-blur가 걸린 부모 안에서는 fixed 위치가 부모 기준이 되어 잘리므로
+  // 항상 body 바로 아래에 그린다.
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[2000] flex items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-[2px]"
+      onClick={onClose}
+    >
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+        className="animate-sheet w-full sm:max-w-lg max-h-[90dvh] flex flex-col bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl outline-none"
+      >
+        <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3 border-b border-slate-100">
+          <h2 className="text-lg font-bold">{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={closeLabel}
+            title={closeLabel}
+            className="shrink-0 inline-flex items-center gap-1 h-9 rounded-full bg-slate-100 pl-2.5 pr-3 text-sm font-medium text-slate-600 hover:bg-slate-200"
+          >
+            <X size={18} aria-hidden />
+            {closeLabel}
+          </button>
+        </div>
+        <div className="px-5 py-4 overflow-y-auto">{children}</div>
+        <div className="px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] border-t border-slate-100">
+          {footer ?? (
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-full h-12 rounded-2xl bg-slate-100 text-slate-700 font-semibold hover:bg-slate-200"
+            >
+              {closeLabel}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
