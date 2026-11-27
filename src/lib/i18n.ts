@@ -659,6 +659,10 @@ const dict = {
   howToUse: { ko: "타는 방법", en: "How to ride", zh: "乘坐方法", vi: "Cách đi" },
   payCard: { ko: "교통카드", en: "Transit card", zh: "交通卡", vi: "Thẻ giao thông" },
   fare: { ko: "요금", en: "Fare", zh: "票价", vi: "Giá vé" },
+  viewRoute: { ko: "노선보기", en: "Stations", zh: "查看线路", vi: "Xem tuyến" },
+  hideRoute: { ko: "노선닫기", en: "Hide", zh: "收起线路", vi: "Ẩn tuyến" },
+  transferTo: { ko: "환승", en: "Transfer", zh: "换乘", vi: "Chuyển tuyến" },
+  routeStationCount: { ko: "개 역", en: " stations", zh: "个站", vi: " ga" },
   hours: { ko: "운영 시간", en: "Hours", zh: "运营时间", vi: "Giờ hoạt động" },
   goodToKnow: { ko: "꼭 알아두세요", en: "Good to know", zh: "注意事项", vi: "Cần biết" },
   officialAndLive: { ko: "공식 사이트·실시간 정보", en: "Official site & live info", zh: "官方网站·实时信息", vi: "Trang chính thức & thông tin trực tiếp" },
@@ -668,7 +672,6 @@ const dict = {
     zh: "此处暂无确认的官方信息，请在官方网站查看。",
     vi: "Chưa xác nhận tại đây — vui lòng xem trang chính thức.",
   },
-  photo: { ko: "사진", en: "Photo", zh: "照片", vi: "Ảnh" },
   imageCredits: { ko: "사진·노선도 출처", en: "Photo & map credits", zh: "照片·线路图来源", vi: "Nguồn ảnh & bản đồ" },
   communityMapNote: {
     ko: "위키미디어 공용 노선도예요 (공식 노선도 아님). 최신 정보는 공식 노선도로 확인하세요.",
