@@ -10,6 +10,7 @@ import {
   type PostRegion,
 } from "@/lib/community-store";
 import { getAdminUser, getCurrentUser, isSameOriginJson } from "@/lib/auth";
+import { resolveReportsForDeleted } from "@/lib/reports-store";
 
 function str(v: unknown, max: number): string | null {
   if (typeof v !== "string") return null;
@@ -79,9 +80,11 @@ export async function DELETE(req: Request) {
     if (!replyId) return Response.json({ error: "invalid_request" }, { status: 400 });
     const post = await deleteReply(postId, replyId);
     if (!post) return Response.json({ error: "not_found" }, { status: 404 });
+    await resolveReportsForDeleted(postId, replyId);
     return Response.json({ post });
   }
 
   if (!(await deletePost(postId))) return Response.json({ error: "not_found" }, { status: 404 });
+  await resolveReportsForDeleted(postId);
   return Response.json({ ok: true });
 }

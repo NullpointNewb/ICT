@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useApp } from "@/lib/app-context";
 import { LANG_LABELS, REGION_LABELS } from "@/lib/i18n";
 import { AccountButton } from "./AccountButton";
+import { AdminInboxButton } from "./AdminInboxButton";
 import { NAV_ITEMS, isActive } from "./nav-items";
 import { Sheet } from "./Sheet";
 import { LanguageOptions, RegionOptions, UserTypeOptions } from "./SettingsPanel";
@@ -67,6 +68,9 @@ export function Header() {
           <span className="truncate max-w-[4.5rem] sm:max-w-[8rem]">{tr(REGION_LABELS[region])}</span>
           <ChevronDown size={14} className="text-slate-400 shrink-0" aria-hidden />
         </button>
+
+        {/* 관리자 신고 메시지함 (관리자에게만 보임) */}
+        <AdminInboxButton />
 
         {/* 로그인·내 계정 */}
         <AccountButton />

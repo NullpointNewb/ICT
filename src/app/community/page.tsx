@@ -3,6 +3,7 @@
 import {
   CircleHelp,
   Coffee,
+  Flag,
   HandHeart,
   Lightbulb,
   MapPin,
@@ -15,6 +16,7 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useApp } from "@/lib/app-context";
 import { useAuth } from "@/lib/auth-context";
@@ -22,6 +24,7 @@ import { usePersistentState } from "@/lib/store";
 import { REGION_LABELS, type DictKey, type PlaceRegion } from "@/lib/i18n";
 import type { Post, PostCategory } from "@/lib/community-store";
 import { Card, Chip, ChipRow, PageTitle, Skeleton } from "@/components/ui";
+import { Sheet } from "@/components/Sheet";
 
 const CATEGORIES: { id: PostCategory; key: DictKey; icon: LucideIcon; tone: string }[] = [
   { id: "question", key: "catQuestion", icon: CircleHelp, tone: "bg-sky-50 text-sky-700" },
@@ -37,15 +40,38 @@ export default function CommunityPage() {
   const [category, setCategory] = useState<PostCategory | "all">("all");
   const [writing, setWriting] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
+  /** 신고함 등에서 /community?post=글id&reply=댓글id 로 들어왔을 때 보여 줄 대상 */
+  const [focus, setFocus] = useState<{ postId: string; replyId: string | null } | null>(null);
+  const [notFound, setNotFound] = useState(false);
 
   const load = useCallback(() => {
     fetch("/api/posts")
       .then((r) => r.json())
-      .then((d: { posts: Post[] }) => setPosts(d.posts))
+      .then((d: { posts: Post[] }) => {
+        setPosts(d.posts);
+        const params = new URLSearchParams(window.location.search);
+        const postId = params.get("post");
+        if (!postId) return;
+        if (d.posts.some((p) => p.id === postId)) {
+          setOpenId(postId);
+          setFocus({ postId, replyId: params.get("reply") });
+        } else {
+          setNotFound(true);
+        }
+      })
       .catch(() => setPosts([]));
   }, []);
 
   useEffect(load, [load]);
+
+  // 바로가기 대상이 화면에 그려지면 그 위치로 스크롤한다.
+  useEffect(() => {
+    if (!focus || !posts) return;
+    const el =
+      (focus.replyId && document.getElementById(`reply-${focus.replyId}`)) ||
+      document.getElementById(`post-${focus.postId}`);
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [focus, posts]);
 
   const upsert = (post: Post) =>
     setPosts((prev) => {
@@ -54,8 +80,11 @@ export default function CommunityPage() {
     });
   const remove = (postId: string) => setPosts((prev) => (prev ?? []).filter((p) => p.id !== postId));
 
+  // 바로가기 대상 글은 지역·분류 필터와 상관없이 보여 준다.
   const visible = (posts ?? []).filter(
-    (p) => (region === "all" || p.region === region) && (category === "all" || p.category === category),
+    (p) =>
+      p.id === focus?.postId ||
+      ((region === "all" || p.region === region) && (category === "all" || p.category === category)),
   );
 
   return (
@@ -86,6 +115,12 @@ export default function CommunityPage() {
           {t("communityRule")}
         </p>
       </div>
+
+      {notFound && (
+        <p role="status" className="mb-4 rounded-xl bg-amber-50 border border-amber-100 px-4 py-3 text-sm text-amber-800">
+          {t("postNotFound")}
+        </p>
+      )}
 
       {writing && (
         <PostForm
@@ -133,8 +168,16 @@ export default function CommunityPage() {
             const CatIcon = cat.icon;
             const open = openId === p.id;
             return (
-              <li key={p.id}>
-                <Card className={open ? "border-brand-200" : ""}>
+              <li key={p.id} id={`post-${p.id}`} className="scroll-mt-24">
+                <Card
+                  className={
+                    focus?.postId === p.id && !focus.replyId
+                      ? "border-amber-300 ring-2 ring-amber-200"
+                      : open
+                        ? "border-brand-200"
+                        : ""
+                  }
+                >
                   <button
                     type="button"
                     onClick={() => setOpenId(open ? null : p.id)}
@@ -166,7 +209,14 @@ export default function CommunityPage() {
                       </span>
                     </p>
                   </button>
-                  {open && <PostDetail post={p} onUpdate={upsert} onDelete={() => remove(p.id)} />}
+                  {open && (
+                    <PostDetail
+                      post={p}
+                      onUpdate={upsert}
+                      onDelete={() => remove(p.id)}
+                      highlightReplyId={focus?.postId === p.id ? focus.replyId : null}
+                    />
+                  )}
                 </Card>
               </li>
             );
@@ -312,7 +362,166 @@ async function adminDelete(body: { postId: string; replyId?: string }) {
   }
 }
 
-function PostDetail({ post, onUpdate, onDelete }: { post: Post; onUpdate: (p: Post) => void; onDelete: () => void }) {
+const REPORT_REASONS: { id: string; key: DictKey }[] = [
+  { id: "spam", key: "reasonSpam" },
+  { id: "abuse", key: "reasonAbuse" },
+  { id: "scam", key: "reasonScam" },
+  { id: "inappropriate", key: "reasonInappropriate" },
+  { id: "other", key: "reasonOther" },
+];
+
+/** 글·댓글 신고 버튼과 신고 시트. 관리자에게는 보이지 않고, 비로그인이면 로그인 화면으로 보낸다. */
+function ReportButton({ postId, replyId, compact }: { postId: string; replyId?: string; compact?: boolean }) {
+  const { t } = useApp();
+  const { user } = useAuth();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("spam");
+  const [detail, setDetail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<DictKey | null>(null);
+
+  if (user === undefined || user?.isAdmin) return null;
+
+  function start() {
+    if (!user) {
+      const back = `/community?post=${encodeURIComponent(postId)}`;
+      router.push(`/login?next=${encodeURIComponent(back)}`);
+      return;
+    }
+    setReason("spam");
+    setDetail("");
+    setResult(null);
+    setOpen(true);
+  }
+
+  async function submit() {
+    setBusy(true);
+    try {
+      const res = await fetch("/api/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ postId, replyId, reason, detail }),
+      });
+      setResult(
+        res.ok
+          ? "reportDone"
+          : res.status === 409
+            ? "reportDuplicate"
+            : res.status === 429
+              ? "errTooManyAttempts"
+              : "reportFailed",
+      );
+    } catch {
+      setResult("reportFailed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const label = t(replyId ? "reportReply" : "reportPost");
+  const finished = result === "reportDone" || result === "reportDuplicate";
+
+  return (
+    <>
+      {compact ? (
+        <button
+          type="button"
+          onClick={start}
+          aria-label={label}
+          title={label}
+          className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-amber-700 hover:bg-amber-50"
+        >
+          <Flag size={14} aria-hidden />
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={start}
+          className="inline-flex items-center gap-1 h-8 rounded-full px-2.5 text-xs font-medium text-slate-500 hover:text-amber-700 hover:bg-amber-50"
+        >
+          <Flag size={13} aria-hidden />
+          {t("report")}
+        </button>
+      )}
+      <Sheet
+        open={open}
+        onClose={() => setOpen(false)}
+        title={label}
+        closeLabel={t("close")}
+        footer={
+          finished ? undefined : (
+            <button
+              type="button"
+              onClick={submit}
+              disabled={busy}
+              className="w-full h-12 rounded-2xl bg-amber-600 text-white font-semibold hover:bg-amber-700 disabled:opacity-50"
+            >
+              {t("reportSubmit")}
+            </button>
+          )
+        }
+      >
+        {finished ? (
+          <p role="status" className="py-4 text-center text-slate-700">
+            {t(result)}
+          </p>
+        ) : (
+          <div className="grid gap-4">
+            <fieldset className="grid gap-2">
+              <legend className="text-sm mb-1">{t("reportReason")}</legend>
+              {REPORT_REASONS.map((r) => (
+                <label
+                  key={r.id}
+                  className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 cursor-pointer ${
+                    reason === r.id ? "border-amber-400 bg-amber-50" : "border-slate-200"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="report-reason"
+                    value={r.id}
+                    checked={reason === r.id}
+                    onChange={() => setReason(r.id)}
+                    className="accent-amber-600"
+                  />
+                  {t(r.key)}
+                </label>
+              ))}
+            </fieldset>
+            <label className="grid gap-1 text-sm">
+              {t("reportDetail")}
+              <textarea
+                rows={3}
+                maxLength={500}
+                value={detail}
+                onChange={(e) => setDetail(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-brand-500"
+              />
+            </label>
+            {result && (
+              <p role="alert" className="text-sm text-red-600">
+                {t(result)}
+              </p>
+            )}
+          </div>
+        )}
+      </Sheet>
+    </>
+  );
+}
+
+function PostDetail({
+  post,
+  onUpdate,
+  onDelete,
+  highlightReplyId,
+}: {
+  post: Post;
+  onUpdate: (p: Post) => void;
+  onDelete: () => void;
+  highlightReplyId: string | null;
+}) {
   const { t } = useApp();
   const { user } = useAuth();
   const isAdmin = !!user?.isAdmin;
@@ -386,15 +595,25 @@ function PostDetail({ post, onUpdate, onDelete }: { post: Post; onUpdate: (p: Po
         </div>
       )}
       <p className="whitespace-pre-line text-slate-800 leading-relaxed">{post.body}</p>
+      <div className="mt-2 flex justify-end">
+        <ReportButton postId={post.id} />
+      </div>
       <ul className="mt-4 space-y-2 border-t border-slate-100 pt-3">
         {post.replies.map((r) => (
-          <li key={r.id} className="rounded-xl bg-slate-50 px-3 py-2 flex items-start gap-2">
+          <li
+            key={r.id}
+            id={`reply-${r.id}`}
+            className={`scroll-mt-24 rounded-xl px-3 py-2 flex items-start gap-2 ${
+              highlightReplyId === r.id ? "bg-amber-50 ring-2 ring-amber-300" : "bg-slate-50"
+            }`}
+          >
             <div className="min-w-0 flex-1">
               <p className="text-xs text-slate-500">
                 {r.author} · {formatDate(r.createdAt)}
               </p>
               <p className="text-sm whitespace-pre-line">{r.body}</p>
             </div>
+            <ReportButton postId={post.id} replyId={r.id} compact />
             {isAdmin && (
               <button
                 type="button"

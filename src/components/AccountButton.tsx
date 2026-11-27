@@ -1,6 +1,6 @@
 "use client";
 
-import { LogIn, LogOut } from "lucide-react";
+import { Inbox, LogIn, LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -78,6 +78,16 @@ export function AccountButton() {
             )}
           </div>
         </div>
+        {user.isAdmin && (
+          <Link
+            href="/admin/reports"
+            onClick={() => setOpen(false)}
+            className="mt-4 flex items-center gap-2 rounded-2xl border border-slate-200 px-4 py-3 font-semibold hover:border-brand-200"
+          >
+            <Inbox size={18} className="text-brand-600" aria-hidden />
+            {t("reportsInbox")}
+          </Link>
+        )}
         <p className="mt-4 text-sm text-slate-600">{t("progressSynced")}</p>
         <p className="mt-1 text-sm text-slate-500">
           {t("joinedOn")} · {joined.getFullYear()}.{String(joined.getMonth() + 1).padStart(2, "0")}.
