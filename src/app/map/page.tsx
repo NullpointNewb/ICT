@@ -85,8 +85,11 @@ export default function MapPage() {
   }
 
   // 통합 검색에서 장소를 고르면 #place=장소id 로 들어온다.
+  // 생활 가이드의 '병원' 카드처럼 #cat=hospital 로 들어오면 그 분류만 보여준다.
   useHashChange((hash) => {
     if (hash.startsWith("place=")) pickPlaceFromSearch(hash.slice("place=".length));
+    const cat = hash.startsWith("cat=") ? PLACE_CATEGORIES.find((c) => c.id === hash.slice("cat=".length)) : undefined;
+    if (cat) setCategory(cat.id);
   });
 
   function pickSearchResult(r: GeocodeResult) {

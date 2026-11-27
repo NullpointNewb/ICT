@@ -1,11 +1,48 @@
 "use client";
 
-import { Briefcase, Home, Lightbulb, TriangleAlert } from "lucide-react";
+import { useState } from "react";
+import {
+  BadgeCheck,
+  BedDouble,
+  Briefcase,
+  Building2,
+  Coins,
+  FileText,
+  Handshake,
+  Home,
+  House,
+  KeyRound,
+  Landmark,
+  Receipt,
+  ShieldCheck,
+  Stamp,
+  TriangleAlert,
+  type LucideIcon,
+} from "lucide-react";
 import { useApp } from "@/lib/app-context";
-import { HOUSING_CHECKS, HOUSING_LINKS, HOUSING_TYPES, JOB_LINKS, JOB_TIPS, type LinkCard } from "@/data/life";
+import {
+  HOUSING_CHECK_CARDS,
+  HOUSING_LINKS,
+  HOUSING_TYPES,
+  JOB_LINKS,
+  JOB_TIP_CARDS,
+  type LinkCard,
+  type TipCard,
+} from "@/data/life";
 import { Card, ExternalLink, SectionTitle } from "@/components/ui";
+import { CardGrid, IconBadge, InfoCard, type Tone } from "@/components/info";
+import { Sheet } from "@/components/Sheet";
 import { MiniAppHeader } from "@/components/MiniAppHeader";
 import { SERVICE_BY_ID } from "@/lib/services";
+
+/** 데이터 순서와 같은 순서의 아이콘 */
+const JOB_TIP_ICONS: LucideIcon[] = [BadgeCheck, Coins, ShieldCheck, Building2];
+const HOUSING_TYPE_ICONS: { icon: LucideIcon; tone: Tone }[] = [
+  { icon: House, tone: "sky" },
+  { icon: KeyRound, tone: "violet" },
+  { icon: BedDouble, tone: "teal" },
+];
+const CHECK_ICONS: LucideIcon[] = [FileText, Landmark, Handshake, Receipt, Stamp];
 
 function LinkGrid({ links }: { links: LinkCard[] }) {
   const { tr, t, userType } = useApp();
@@ -35,10 +72,14 @@ function LinkGrid({ links }: { links: LinkCard[] }) {
   );
 }
 
+type Detail = { title: string; body: string; icon: LucideIcon; tone: Tone };
+
 export default function JobsHousingPage() {
   const { t, tr, userType } = useApp();
+  const [detail, setDetail] = useState<Detail | null>(null);
   // 내 상황에 맞는 링크를 먼저 보여준다.
   const jobLinks = [...JOB_LINKS].sort((a, b) => Number(!!b.for?.includes(userType)) - Number(!!a.for?.includes(userType)));
+  const openTip = (c: TipCard, icon: LucideIcon, tone: Tone) => setDetail({ title: tr(c.title), body: tr(c.desc), icon, tone });
 
   return (
     <div>
@@ -56,48 +97,83 @@ export default function JobsHousingPage() {
 
       <SectionTitle icon={Briefcase} id="jobs">{t("jobsTitle")}</SectionTitle>
       <LinkGrid links={jobLinks} />
-      <Card className="mt-3 bg-amber-50/70 border-amber-200/70">
-        <ul className="space-y-2.5 text-[15px]">
-          {JOB_TIPS.map((tip, i) => (
-            <li key={i} className="flex gap-2.5">
-              <Lightbulb size={18} className="mt-0.5 shrink-0 text-amber-600" aria-hidden />
-              <span className="leading-relaxed">{tr(tip)}</span>
-            </li>
-          ))}
-        </ul>
-      </Card>
+
+      <h3 className="mt-6 mb-2 font-semibold text-slate-500 text-sm">{t("jobTips")}</h3>
+      <CardGrid cols={4}>
+        {JOB_TIP_CARDS.map((c, i) => {
+          const Icon = JOB_TIP_ICONS[i] ?? Briefcase;
+          return (
+            <InfoCard
+              key={i}
+              visual={<IconBadge icon={Icon} tone="amber" />}
+              title={tr(c.title)}
+              onOpen={() => openTip(c, Icon, "amber")}
+              openLabel={t("details")}
+            />
+          );
+        })}
+      </CardGrid>
 
       <SectionTitle icon={Home} id="housing">{t("housingTitle")}</SectionTitle>
       <h3 className="font-semibold text-slate-500 text-sm mb-2">{t("housingTypes")}</h3>
-      <div className="grid gap-3 sm:grid-cols-3">
-        {HOUSING_TYPES.map((h, i) => (
-          <Card key={i}>
-            <p className="font-bold">{tr(h.name)}</p>
-            <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">{tr(h.desc)}</p>
-          </Card>
-        ))}
-      </div>
+      <CardGrid>
+        {HOUSING_TYPES.map((h, i) => {
+          const { icon, tone } = HOUSING_TYPE_ICONS[i] ?? { icon: House, tone: "sky" as Tone };
+          return (
+            <InfoCard
+              key={i}
+              visual={<IconBadge icon={icon} tone={tone} size="lg" />}
+              title={tr(h.name)}
+              summary={tr(h.short)}
+              onOpen={() => setDetail({ title: tr(h.name), body: tr(h.desc), icon, tone })}
+              openLabel={t("details")}
+            />
+          );
+        })}
+      </CardGrid>
 
+      {/* 전세사기 예방: 안전 정보라서 핵심 문장은 항상 보이게 두고, 설명만 팝업으로 */}
       <Card id="lease-check" className="mt-4 border-red-200 bg-red-50/60">
         <h3 className="font-bold text-red-700 mb-3 flex items-center gap-2">
           <TriangleAlert size={18} aria-hidden />
           {t("housingCheckTitle")}
         </h3>
-        <ol className="space-y-2.5 text-[15px]">
-          {HOUSING_CHECKS.map((c, i) => (
-            <li key={i} className="flex gap-3">
-              <span className="w-6 h-6 shrink-0 rounded-full bg-white border border-red-200 text-red-600 text-xs font-bold flex items-center justify-center">
-                {i + 1}
-              </span>
-              <span className="leading-relaxed">{tr(c)}</span>
-            </li>
-          ))}
+        <ol className="grid gap-2 sm:grid-cols-2">
+          {HOUSING_CHECK_CARDS.map((c, i) => {
+            const Icon = CHECK_ICONS[i] ?? FileText;
+            return (
+              <li key={i}>
+                <button
+                  type="button"
+                  onClick={() => openTip(c, Icon, "red")}
+                  className="w-full h-full flex items-center gap-3 rounded-xl bg-white border border-red-100 p-3 text-left hover:border-red-300"
+                >
+                  <span className="w-7 h-7 shrink-0 rounded-full bg-red-600 text-white text-sm font-bold flex items-center justify-center">
+                    {i + 1}
+                  </span>
+                  <Icon size={20} className="shrink-0 text-red-600" aria-hidden />
+                  <span className="flex-1 min-w-0 font-semibold text-[15px] leading-snug ko-keep">{tr(c.title)}</span>
+                  <span className="sr-only"> — {t("details")}</span>
+                </button>
+              </li>
+            );
+          })}
         </ol>
       </Card>
 
       <div className="mt-4">
         <LinkGrid links={HOUSING_LINKS} />
       </div>
+
+      <Sheet
+        open={!!detail}
+        onClose={() => setDetail(null)}
+        title={detail?.title ?? ""}
+        titleIcon={detail && <IconBadge icon={detail.icon} tone={detail.tone} size="sm" />}
+        closeLabel={t("close")}
+      >
+        <p className="text-[15px] leading-relaxed text-slate-700 ko-keep">{detail?.body}</p>
+      </Sheet>
     </div>
   );
 }
