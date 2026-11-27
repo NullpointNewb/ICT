@@ -17,6 +17,7 @@ import {
   Recycle,
   Scale,
   Siren,
+  Stamp,
   TrainFront,
   Users,
   type LucideIcon,
@@ -94,6 +95,14 @@ export const SERVICES: Service[] = [
     href: "/map",
     icon: Map,
     color: "from-sky-400 to-sky-600",
+    category: "life",
+  },
+  {
+    id: "stamp",
+    label: { ko: "스탬프 투어", en: "Stamp Tour", zh: "集章之旅", vi: "Đóng dấu" },
+    href: "/stamp",
+    icon: Stamp,
+    color: "from-cyan-400 to-teal-600",
     category: "life",
   },
   {
