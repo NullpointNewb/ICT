@@ -5,11 +5,14 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DATA_CHECKED_AT, PLACES, PLACE_CATEGORIES, REGION_CENTERS, type Place, type PlaceCategory } from "@/data/places";
 import { useApp } from "@/lib/app-context";
-import { Card, Chip, ChipRow, ExternalLink, PageTitle, Skeleton } from "@/components/ui";
+import { Card, Chip, ChipRow, ExternalLink, Skeleton } from "@/components/ui";
+import { MiniAppHeader } from "@/components/MiniAppHeader";
+import { SERVICE_BY_ID } from "@/lib/services";
 import { MapAppLinks } from "@/components/MapAppLinks";
 import { MapSearch } from "@/components/MapSearch";
 import type { SearchedPin } from "@/components/LeafletMap";
 import type { GeocodeResult } from "@/app/api/geocode/route";
+import { useHashChange } from "@/lib/use-hash";
 
 const LeafletMap = dynamic(() => import("@/components/LeafletMap"), {
   ssr: false,
@@ -81,6 +84,11 @@ export default function MapPage() {
     scrollToMap();
   }
 
+  // 통합 검색에서 장소를 고르면 #place=장소id 로 들어온다.
+  useHashChange((hash) => {
+    if (hash.startsWith("place=")) pickPlaceFromSearch(hash.slice("place=".length));
+  });
+
   function pickSearchResult(r: GeocodeResult) {
     setSelected(null);
     setSearched(r);
@@ -124,7 +132,7 @@ export default function MapPage() {
 
   return (
     <div>
-      <PageTitle icon={MapIcon} title={t("navMap")} desc={t("tipKoreanApps")} />
+      <MiniAppHeader icon={MapIcon} color={SERVICE_BY_ID.map.color} tint="from-sky-100" title={t("navMap")} desc={t("tipKoreanApps")} />
 
       <MapSearch onPickPlace={pickPlaceFromSearch} onPickResult={pickSearchResult} />
 
@@ -146,7 +154,7 @@ export default function MapPage() {
       </ChipRow>
       {locError && <p className="text-sm text-coral-600 -mt-2 mb-3">{t("locationFailed")}</p>}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div
           ref={mapBoxRef}
           className="h-[42vh] min-h-[280px] lg:h-[calc(100dvh-14rem)] lg:sticky lg:top-[8.5rem] rounded-2xl overflow-hidden border border-slate-200 shadow-card relative z-0 scroll-mt-20"

@@ -29,7 +29,9 @@ import {
   type Reason,
   type StampRecord,
 } from "@/lib/stamp-progress";
-import { Card, Chip, ChipRow, PageTitle, Skeleton } from "@/components/ui";
+import { Card, Chip, ChipRow, Skeleton } from "@/components/ui";
+import { MiniAppHeader } from "@/components/MiniAppHeader";
+import { SERVICE_BY_ID } from "@/lib/services";
 import { MapAppLinks } from "@/components/MapAppLinks";
 import { Sheet } from "@/components/Sheet";
 
@@ -149,7 +151,7 @@ export default function StampTourPage() {
 
   return (
     <div>
-      <PageTitle icon={Stamp} title={S("title")} desc={S("desc")} />
+      <MiniAppHeader icon={Stamp} color={SERVICE_BY_ID.stamp.color} tint="from-cyan-100" title={S("title")} desc={S("desc")} />
 
       <ChipRow>
         <Chip active={filter === "all"} onClick={() => { setFilter("all"); setSelectedId(null); }}>

@@ -6,7 +6,9 @@ import { PHASES, PHASE_OF, type ChecklistItem, type Phase } from "@/data/checkli
 import { useApp } from "@/lib/app-context";
 import { useChecklistProgress } from "@/lib/checklist-progress";
 import type { DictKey } from "@/lib/i18n";
-import { Card, ExternalLink, InfoRow, PageTitle } from "@/components/ui";
+import { Card, ExternalLink, InfoRow } from "@/components/ui";
+import { MiniAppHeader } from "@/components/MiniAppHeader";
+import { SERVICE_BY_ID } from "@/lib/services";
 import { ProgressBar, UserTypePicker } from "@/components/UserTypePicker";
 
 const PHASE_KEY: Record<Phase, DictKey> = { arrival: "phaseArrival", month: "phaseMonth", life: "phaseLife" };
@@ -42,7 +44,7 @@ export default function ChecklistPage() {
 
   return (
     <div>
-      <PageTitle icon={ListChecks} title={t("navChecklist")} />
+      <MiniAppHeader icon={ListChecks} color={SERVICE_BY_ID.checklist.color} tint="from-emerald-100" title={t("navChecklist")} />
 
       <Card className="mb-6 lg:sticky lg:top-[7.5rem] lg:z-10">
         <UserTypePicker />

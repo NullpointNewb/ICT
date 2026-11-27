@@ -1,10 +1,12 @@
 "use client";
 
-import { BusFront, Languages, Lightbulb, Recycle, Sofa, TrainFront, Trash2, Utensils } from "lucide-react";
+import { BookOpen, Languages, Lightbulb, Recycle, Sofa, TrainFront, Trash2, Utensils } from "lucide-react";
 import { useApp } from "@/lib/app-context";
 import { REGION_LABELS, type PlaceRegion } from "@/lib/i18n";
 import { DIALECT, PHRASES, TRANSPORT, TRANSPORT_TIPS, TRASH } from "@/data/life";
-import { Card, PageTitle, SectionTitle } from "@/components/ui";
+import { Card, SectionTitle } from "@/components/ui";
+import { MiniAppHeader } from "@/components/MiniAppHeader";
+import { SERVICE_BY_ID } from "@/lib/services";
 
 const TRASH_ICONS = [Trash2, Utensils, Recycle, Sofa];
 
@@ -14,9 +16,19 @@ export default function GuidePage() {
 
   return (
     <div>
-      <PageTitle icon={BusFront} title={t("navGuide")} />
+      <MiniAppHeader
+        icon={BookOpen}
+        color={SERVICE_BY_ID.guide.color}
+        tint="from-teal-100"
+        title={t("navGuide")}
+        sections={[
+          { id: "transport", label: t("transport") },
+          { id: "trash", label: t("trash") },
+          { id: "korean", label: tr(SERVICE_BY_ID.korean.label) },
+        ]}
+      />
 
-      <SectionTitle icon={TrainFront}>{t("transport")}</SectionTitle>
+      <SectionTitle icon={TrainFront} id="transport">{t("transport")}</SectionTitle>
       <div className="grid gap-3 lg:grid-cols-3">
         {regions.map((r) => (
           <Card key={r}>
@@ -34,7 +46,7 @@ export default function GuidePage() {
         ))}
       </ul>
 
-      <SectionTitle icon={Recycle}>{t("trash")}</SectionTitle>
+      <SectionTitle icon={Recycle} id="trash">{t("trash")}</SectionTitle>
       <div className="grid gap-3 sm:grid-cols-2">
         {TRASH.map((item, i) => {
           const Icon = TRASH_ICONS[i] ?? Trash2;
@@ -52,7 +64,7 @@ export default function GuidePage() {
         })}
       </div>
 
-      <SectionTitle icon={Languages}>{t("korean")}</SectionTitle>
+      <SectionTitle icon={Languages} id="korean">{t("korean")}</SectionTitle>
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <h3 className="font-semibold text-slate-500 text-sm mb-1">{t("phrases")}</h3>

@@ -1,13 +1,16 @@
 import {
+  Bot,
   Briefcase,
   BusFront,
   CalendarHeart,
   House,
+  LayoutGrid,
   ListChecks,
   Map,
   MessageCircle,
   Siren,
   Stamp,
+  UserRound,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -16,26 +19,42 @@ import type { DictKey } from "@/lib/i18n";
 export type NavItem = {
   href: string;
   key: DictKey;
-  /** 하단 탭에 쓰는 짧은 이름 */
-  tabKey?: DictKey;
   icon: LucideIcon;
-  /** 홈 바로가기 타일 색 */
-  tone: string;
 };
 
+/** 화면(페이지) 목록. PC 상단 메뉴와 미니앱 상단바 제목에 쓴다. */
 export const NAV_ITEMS: NavItem[] = [
-  { href: "/", key: "navHome", tabKey: "tabHome", icon: House, tone: "bg-brand-50 text-brand-700" },
-  { href: "/checklist", key: "navChecklist", tabKey: "tabChecklist", icon: ListChecks, tone: "bg-emerald-50 text-emerald-700" },
-  { href: "/map", key: "navMap", tabKey: "tabMap", icon: Map, tone: "bg-sky-50 text-sky-700" },
-  { href: "/chat", key: "navChat", tabKey: "tabChat", icon: MessageCircle, tone: "bg-violet-50 text-violet-700" },
-  { href: "/stamp", key: "navStamp", icon: Stamp, tone: "bg-cyan-50 text-cyan-700" },
-  { href: "/jobs-housing", key: "navJobs", icon: Briefcase, tone: "bg-amber-50 text-amber-700" },
-  { href: "/community", key: "navCommunity", icon: Users, tone: "bg-pink-50 text-pink-700" },
-  { href: "/guide", key: "navGuide", icon: BusFront, tone: "bg-teal-50 text-teal-700" },
-  { href: "/events", key: "navEvents", icon: CalendarHeart, tone: "bg-orange-50 text-orange-700" },
-  { href: "/help", key: "navHelp", icon: Siren, tone: "bg-red-50 text-red-700" },
+  { href: "/", key: "navHome", icon: House },
+  { href: "/checklist", key: "navChecklist", icon: ListChecks },
+  { href: "/map", key: "navMap", icon: Map },
+  { href: "/chat", key: "navChat", icon: MessageCircle },
+  { href: "/stamp", key: "navStamp", icon: Stamp },
+  { href: "/jobs-housing", key: "navJobs", icon: Briefcase },
+  { href: "/community", key: "navCommunity", icon: Users },
+  { href: "/guide", key: "navGuide", icon: BusFront },
+  { href: "/events", key: "navEvents", icon: CalendarHeart },
+  { href: "/help", key: "navHelp", icon: Siren },
+  { href: "/services", key: "allServices", icon: LayoutGrid },
+  { href: "/me", key: "navMe", icon: UserRound },
 ];
+
+/** 모바일 하단 탭 (슈퍼앱 구조: 홈 · 서비스 · AI · 커뮤니티 · 나) */
+export const TABS: NavItem[] = [
+  { href: "/", key: "tabHome", icon: House },
+  { href: "/services", key: "tabServices", icon: LayoutGrid },
+  { href: "/chat", key: "tabChat", icon: Bot },
+  { href: "/community", key: "navCommunity", icon: Users },
+  { href: "/me", key: "tabMe", icon: UserRound },
+];
+
+/** PC 상단 메뉴. 나머지 서비스는 오른쪽 '전체 서비스' 메가 메뉴에 모두 있고, '나'는 프로필 버튼으로 간다. */
+const DESKTOP_PATHS = ["/", "/checklist", "/map", "/chat", "/jobs-housing", "/community", "/help"];
+export const DESKTOP_NAV = NAV_ITEMS.filter((i) => DESKTOP_PATHS.includes(i.href));
 
 export function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
+}
+
+export function titleKeyFor(pathname: string): DictKey | undefined {
+  return NAV_ITEMS.find((i) => i.href !== "/" && isActive(pathname, i.href))?.key;
 }

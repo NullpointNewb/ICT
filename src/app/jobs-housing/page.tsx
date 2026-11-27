@@ -3,7 +3,9 @@
 import { Briefcase, Home, Lightbulb, TriangleAlert } from "lucide-react";
 import { useApp } from "@/lib/app-context";
 import { HOUSING_CHECKS, HOUSING_LINKS, HOUSING_TYPES, JOB_LINKS, JOB_TIPS, type LinkCard } from "@/data/life";
-import { Card, ExternalLink, PageTitle, SectionTitle } from "@/components/ui";
+import { Card, ExternalLink, SectionTitle } from "@/components/ui";
+import { MiniAppHeader } from "@/components/MiniAppHeader";
+import { SERVICE_BY_ID } from "@/lib/services";
 
 function LinkGrid({ links }: { links: LinkCard[] }) {
   const { tr, t, userType } = useApp();
@@ -40,9 +42,19 @@ export default function JobsHousingPage() {
 
   return (
     <div>
-      <PageTitle icon={Briefcase} title={t("navJobs")} />
+      <MiniAppHeader
+        icon={Briefcase}
+        color={SERVICE_BY_ID.jobs.color}
+        tint="from-amber-100"
+        title={t("navJobs")}
+        sections={[
+          { id: "jobs", label: t("jobsTitle") },
+          { id: "housing", label: t("housingTitle") },
+          { id: "lease-check", label: t("housingCheckTitle") },
+        ]}
+      />
 
-      <SectionTitle icon={Briefcase}>{t("jobsTitle")}</SectionTitle>
+      <SectionTitle icon={Briefcase} id="jobs">{t("jobsTitle")}</SectionTitle>
       <LinkGrid links={jobLinks} />
       <Card className="mt-3 bg-amber-50/70 border-amber-200/70">
         <ul className="space-y-2.5 text-[15px]">
@@ -55,7 +67,7 @@ export default function JobsHousingPage() {
         </ul>
       </Card>
 
-      <SectionTitle icon={Home}>{t("housingTitle")}</SectionTitle>
+      <SectionTitle icon={Home} id="housing">{t("housingTitle")}</SectionTitle>
       <h3 className="font-semibold text-slate-500 text-sm mb-2">{t("housingTypes")}</h3>
       <div className="grid gap-3 sm:grid-cols-3">
         {HOUSING_TYPES.map((h, i) => (
@@ -66,7 +78,7 @@ export default function JobsHousingPage() {
         ))}
       </div>
 
-      <Card className="mt-4 border-red-200 bg-red-50/60">
+      <Card id="lease-check" className="mt-4 border-red-200 bg-red-50/60">
         <h3 className="font-bold text-red-700 mb-3 flex items-center gap-2">
           <TriangleAlert size={18} aria-hidden />
           {t("housingCheckTitle")}
