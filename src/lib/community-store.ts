@@ -1,6 +1,5 @@
-import { promises as fs } from "fs";
-import path from "path";
 import { randomUUID } from "crypto";
+import { dataFile, readJson, serialized, writeJson } from "./json-file";
 
 /**
  * 커뮤니티 게시글 저장소 (MVP용 JSON 파일).
@@ -25,7 +24,7 @@ export type Post = {
   replies: Reply[];
 };
 
-const DATA_FILE = path.join(process.cwd(), "data", "community.json");
+const DATA_FILE = dataFile("community.json");
 
 const SEED: Post[] = [
   {
@@ -65,29 +64,12 @@ const SEED: Post[] = [
   },
 ];
 
-async function readAll(): Promise<Post[]> {
-  try {
-    const raw = await fs.readFile(DATA_FILE, "utf8");
-    return JSON.parse(raw) as Post[];
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") return SEED;
-    throw err;
-  }
+function readAll(): Promise<Post[]> {
+  return readJson<Post[]>(DATA_FILE, SEED);
 }
 
-async function writeAll(posts: Post[]) {
-  await fs.mkdir(path.dirname(DATA_FILE), { recursive: true });
-  const tmp = `${DATA_FILE}.${process.pid}.tmp`;
-  await fs.writeFile(tmp, JSON.stringify(posts, null, 2), "utf8");
-  await fs.rename(tmp, DATA_FILE);
-}
-
-// 동시에 들어온 쓰기 요청이 서로 덮어쓰지 않도록 순서대로 처리한다.
-let queue: Promise<unknown> = Promise.resolve();
-function serialized<T>(task: () => Promise<T>): Promise<T> {
-  const run = queue.then(task, task);
-  queue = run.catch(() => undefined);
-  return run;
+function writeAll(posts: Post[]) {
+  return writeJson(DATA_FILE, posts);
 }
 
 export async function listPosts(): Promise<Post[]> {

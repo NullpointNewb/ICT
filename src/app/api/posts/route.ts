@@ -7,6 +7,7 @@ import {
   type PostCategory,
   type PostRegion,
 } from "@/lib/community-store";
+import { getCurrentUser } from "@/lib/auth";
 
 function str(v: unknown, max: number): string | null {
   if (typeof v !== "string") return null;
@@ -26,9 +27,12 @@ export async function POST(req: Request) {
     return Response.json({ error: "invalid_json" }, { status: 400 });
   }
 
+  // 로그인한 사용자는 계정 닉네임으로만 글을 쓴다(다른 사람 사칭 방지). 비로그인은 기존처럼 닉네임 입력.
+  const user = await getCurrentUser();
+  const author = user ? user.nickname : str(body.author, 30);
+
   if (body.action === "reply") {
     const postId = str(body.postId, 100);
-    const author = str(body.author, 30);
     const text = str(body.body, 1000);
     if (!postId || !author || !text) return Response.json({ error: "invalid_reply" }, { status: 400 });
     const post = await addReply(postId, { author, body: text });
@@ -36,7 +40,6 @@ export async function POST(req: Request) {
     return Response.json({ post });
   }
 
-  const author = str(body.author, 30);
   const country = str(body.country, 40) ?? "";
   const title = str(body.title, 120);
   const text = str(body.body, 3000);

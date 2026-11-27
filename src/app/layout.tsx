@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { AppProvider } from "@/lib/app-context";
+import { AuthProvider } from "@/lib/auth-context";
 import { Header } from "@/components/Header";
 import { BottomNav } from "@/components/BottomNav";
 import { Onboarding } from "@/components/Onboarding";
@@ -30,10 +31,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="ko" className={`${pretendard.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <AppProvider>
-          <Header />
-          <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 pb-safe">{children}</main>
-          <BottomNav />
-          <Onboarding />
+          <AuthProvider>
+            <Header />
+            <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 pb-safe">{children}</main>
+            <BottomNav />
+            <Onboarding />
+          </AuthProvider>
         </AppProvider>
       </body>
     </html>

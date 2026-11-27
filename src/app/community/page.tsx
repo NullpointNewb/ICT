@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useApp } from "@/lib/app-context";
+import { useAuth } from "@/lib/auth-context";
 import { usePersistentState } from "@/lib/store";
 import { REGION_LABELS, type DictKey, type PlaceRegion } from "@/lib/i18n";
 import type { Post, PostCategory } from "@/lib/community-store";
@@ -189,13 +190,16 @@ function formatDate(iso: string) {
   return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
 }
 
+/** 로그인했으면 계정 닉네임(수정 불가, 서버도 이 이름으로 저장), 아니면 기존처럼 직접 입력한 닉네임 */
 function useNickname() {
-  return usePersistentState<string>("settle.nickname", "");
+  const { user } = useAuth();
+  const [nickname, setNickname] = usePersistentState<string>("settle.nickname", "");
+  return [user ? user.nickname : nickname, setNickname, !!user] as const;
 }
 
 function PostForm({ onDone, onCancel }: { onDone: (p: Post) => void; onCancel: () => void }) {
   const { t, tr, region } = useApp();
-  const [nickname, setNickname] = useNickname();
+  const [nickname, setNickname, loggedIn] = useNickname();
   const [country, setCountry] = usePersistentState<string>("settle.country", "");
   const [postRegion, setPostRegion] = useState<PlaceRegion>(region === "all" ? "busan" : region);
   const [category, setCategory] = useState<PostCategory>("question");
@@ -236,7 +240,13 @@ function PostForm({ onDone, onCancel }: { onDone: (p: Post) => void; onCancel: (
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="grid gap-1 text-sm">
             {t("nickname")} *
-            <input className={input} value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={30} />
+            <input
+              className={`${input} read-only:bg-slate-50 read-only:text-slate-600`}
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value)}
+              readOnly={loggedIn}
+              maxLength={30}
+            />
           </label>
           <label className="grid gap-1 text-sm">
             {t("country")}
@@ -287,7 +297,7 @@ function PostForm({ onDone, onCancel }: { onDone: (p: Post) => void; onCancel: (
 
 function PostDetail({ post, onUpdate }: { post: Post; onUpdate: (p: Post) => void }) {
   const { t } = useApp();
-  const [nickname, setNickname] = useNickname();
+  const [nickname, setNickname, loggedIn] = useNickname();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -335,8 +345,10 @@ function PostDetail({ post, onUpdate }: { post: Post; onUpdate: (p: Post) => voi
           value={nickname}
           onChange={(e) => setNickname(e.target.value)}
           placeholder={t("nickname")}
+          aria-label={t("nickname")}
+          readOnly={loggedIn}
           maxLength={30}
-          className="rounded-xl border border-slate-300 px-3 py-2 text-base"
+          className="rounded-xl border border-slate-300 px-3 py-2 text-base read-only:bg-slate-50 read-only:text-slate-600"
         />
         <input
           value={text}
