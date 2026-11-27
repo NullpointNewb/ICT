@@ -17,7 +17,6 @@ import {
   Landmark,
   ListChecks,
   MapPin,
-  RotateCcw,
   ShieldCheck,
   Siren,
   Smartphone,
@@ -64,7 +63,7 @@ const topicOf = (id: string) => TOPIC[id] ?? { icon: ListChecks, tone: "brand" a
 
 export default function ChecklistPage() {
   const { t } = useApp();
-  const { items, done, doneCount, percent, toggle, reset } = useChecklistProgress();
+  const { items, done, doneCount, percent, toggle } = useChecklistProgress();
   const [openId, setOpenId] = useState<string | null>(null);
 
   // 홈의 '다음 할 일'에서 들어오면(#항목id) 그 항목으로 이동해 상세 팝업을 연다.
@@ -89,14 +88,6 @@ export default function ChecklistPage() {
           <span className="text-sm font-semibold text-brand-700 tabular-nums whitespace-nowrap">
             {doneCount}/{items.length}
           </span>
-          <button
-            type="button"
-            onClick={reset}
-            className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-700"
-          >
-            <RotateCcw size={13} aria-hidden />
-            {t("reset")}
-          </button>
         </div>
       </Card>
 
@@ -161,6 +152,23 @@ function ChecklistRow({
         }`}
       >
         <div className="flex items-center gap-3 p-3 sm:p-4">
+          <button type="button" onClick={onOpen} aria-haspopup="dialog" className="flex-1 min-w-0 flex items-center gap-3 text-left">
+            <ChevronRight size={20} className="shrink-0 text-slate-400" aria-hidden />
+            <span className={checked ? "opacity-50" : ""}>
+              <IconBadge icon={topic.icon} tone={topic.tone} size="sm" />
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className={`block font-semibold text-[15px] sm:text-base ko-keep ${checked ? "text-slate-400" : ""}`}>
+                {tr(item.title)}
+              </span>
+              {item.deadline && !checked && (
+                <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-coral-50 text-coral-600 text-xs font-medium px-2 py-0.5">
+                  <Clock size={12} aria-hidden />
+                  {tr(item.deadline)}
+                </span>
+              )}
+            </span>
+          </button>
           <button
             type="button"
             role="checkbox"
@@ -172,23 +180,6 @@ function ChecklistRow({
             }`}
           >
             {checked && <Check size={18} strokeWidth={3} aria-hidden />}
-          </button>
-          <button type="button" onClick={onOpen} aria-haspopup="dialog" className="flex-1 min-w-0 flex items-center gap-3 text-left">
-            <span className={checked ? "opacity-50" : ""}>
-              <IconBadge icon={topic.icon} tone={topic.tone} size="sm" />
-            </span>
-            <span className="flex-1 min-w-0">
-              <span className={`block font-semibold text-[15px] sm:text-base ko-keep ${checked ? "text-slate-400 line-through" : ""}`}>
-                {tr(item.title)}
-              </span>
-              {item.deadline && !checked && (
-                <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-coral-50 text-coral-600 text-xs font-medium px-2 py-0.5">
-                  <Clock size={12} aria-hidden />
-                  {tr(item.deadline)}
-                </span>
-              )}
-            </span>
-            <ChevronRight size={20} className="shrink-0 text-slate-400" aria-hidden />
           </button>
         </div>
       </div>
