@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ChevronLeft, CircleDot, Ellipsis, Globe, MapPin, Phone, Search } from "lucide-react";
+import { ChevronDown, ChevronLeft, CircleDot, Ellipsis, Globe, MapPin, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
@@ -60,15 +60,6 @@ function RegionButton({ tone }: { tone: "light" | "dark" }) {
 
 const iconBtn = "shrink-0 w-9 h-9 rounded-full inline-flex items-center justify-center";
 
-function SosButton() {
-  const { t } = useApp();
-  return (
-    <Link href="/help" aria-label={t("navHelp")} title={t("navHelp")} className={`${iconBtn} bg-coral-50 text-coral-600 hover:bg-red-100`}>
-      <Phone size={16} aria-hidden />
-    </Link>
-  );
-}
-
 function HomeBar() {
   const { t } = useApp();
   return (
@@ -127,7 +118,6 @@ function TabBar() {
         </button>
         <LangPill />
         <AdminInboxButton />
-        <SosButton />
       </div>
     </div>
   );
@@ -167,7 +157,6 @@ function MiniAppBar() {
         >
           {title}
         </p>
-        <SosButton />
         {/* 위챗 미니프로그램식 캡슐 버튼: [더보기 | 홈으로] */}
         <div className="shrink-0 inline-flex items-center h-8 rounded-full border border-slate-200 bg-white/80 divide-x divide-slate-200">
           <button
@@ -216,14 +205,6 @@ function DesktopBar() {
           </kbd>
         </button>
 
-        <Link
-          href="/help"
-          className="shrink-0 inline-flex items-center gap-1.5 h-9 rounded-full bg-coral-50 text-coral-600 px-3 text-sm font-semibold hover:bg-red-100"
-        >
-          <Phone size={15} aria-hidden />
-          <span className="hidden xl:inline">112 · 119 · 1345</span>
-          <span className="xl:hidden">{t("emergencyShort")}</span>
-        </Link>
         <button
           type="button"
           onClick={() => openPanel("lang")}
