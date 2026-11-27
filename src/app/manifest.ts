@@ -21,7 +21,6 @@ export default function manifest(): MetadataRoute.Manifest {
     shortcuts: [
       { name: "정착 체크리스트 · Checklist", short_name: "체크리스트", url: "/checklist" },
       { name: "생활 지도 · Map", short_name: "생활 지도", url: "/map" },
-      { name: "AI 상담 · AI Help", short_name: "AI 상담", url: "/chat" },
       { name: "긴급·법률 · Emergency", short_name: "긴급", url: "/help" },
     ],
   };

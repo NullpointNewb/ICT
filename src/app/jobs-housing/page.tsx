@@ -47,7 +47,7 @@ const CHECK_ICONS: LucideIcon[] = [FileText, Landmark, Handshake, Receipt, Stamp
 function LinkGrid({ links }: { links: LinkCard[] }) {
   const { tr, t, userType } = useApp();
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
       {links.map((l) => {
         const isTel = l.url.startsWith("tel:");
         const forMe = l.for?.includes(userType);
@@ -88,35 +88,14 @@ export default function JobsHousingPage() {
         color={SERVICE_BY_ID.jobs.color}
         tint="from-amber-100"
         title={t("navJobs")}
-        sections={[
-          { id: "jobs", label: t("jobsTitle") },
-          { id: "housing", label: t("housingTitle") },
-          { id: "lease-check", label: t("housingCheckTitle") },
-        ]}
       />
 
-      <SectionTitle icon={Briefcase} id="jobs">{t("jobsTitle")}</SectionTitle>
-      <LinkGrid links={jobLinks} />
-
-      <h3 className="mt-6 mb-2 font-semibold text-slate-500 text-sm">{t("jobTips")}</h3>
-      <CardGrid cols={4}>
-        {JOB_TIP_CARDS.map((c, i) => {
-          const Icon = JOB_TIP_ICONS[i] ?? Briefcase;
-          return (
-            <InfoCard
-              key={i}
-              visual={<IconBadge icon={Icon} tone="amber" />}
-              title={tr(c.title)}
-              onOpen={() => openTip(c, Icon, "amber")}
-              openLabel={t("details")}
-            />
-          );
-        })}
-      </CardGrid>
-
+      {/* PC에서는 화면을 반으로 나눠 왼쪽 주거, 오른쪽 일자리. 가운데 경계선으로 구분한다 */}
+      <div className="grid gap-y-8 lg:grid-cols-2">
+      <section className="min-w-0 lg:pr-8">
       <SectionTitle icon={Home} id="housing">{t("housingTitle")}</SectionTitle>
       <h3 className="font-semibold text-slate-500 text-sm mb-2">{t("housingTypes")}</h3>
-      <CardGrid>
+      <CardGrid cols={2}>
         {HOUSING_TYPES.map((h, i) => {
           const { icon, tone } = HOUSING_TYPE_ICONS[i] ?? { icon: House, tone: "sky" as Tone };
           return (
@@ -138,7 +117,7 @@ export default function JobsHousingPage() {
           <TriangleAlert size={18} aria-hidden />
           {t("housingCheckTitle")}
         </h3>
-        <ol className="grid gap-2 sm:grid-cols-2">
+        <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
           {HOUSING_CHECK_CARDS.map((c, i) => {
             const Icon = CHECK_ICONS[i] ?? FileText;
             return (
@@ -163,6 +142,29 @@ export default function JobsHousingPage() {
 
       <div className="mt-4">
         <LinkGrid links={HOUSING_LINKS} />
+      </div>
+      </section>
+
+      <section className="min-w-0 border-t border-slate-200 pt-8 lg:border-t-0 lg:pt-0 lg:border-l lg:pl-8">
+      <SectionTitle icon={Briefcase} id="jobs">{t("jobsTitle")}</SectionTitle>
+      <LinkGrid links={jobLinks} />
+
+      <h3 className="mt-6 mb-2 font-semibold text-slate-500 text-sm">{t("jobTips")}</h3>
+      <CardGrid cols={2}>
+        {JOB_TIP_CARDS.map((c, i) => {
+          const Icon = JOB_TIP_ICONS[i] ?? Briefcase;
+          return (
+            <InfoCard
+              key={i}
+              visual={<IconBadge icon={Icon} tone="amber" />}
+              title={tr(c.title)}
+              onOpen={() => openTip(c, Icon, "amber")}
+              openLabel={t("details")}
+            />
+          );
+        })}
+      </CardGrid>
+      </section>
       </div>
 
       <Sheet

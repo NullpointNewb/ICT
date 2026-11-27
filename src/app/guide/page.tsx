@@ -6,25 +6,22 @@ import {
   BookOpen,
   Hospital,
   Languages,
-  Lightbulb,
   MapPin,
   Phone,
   Pill,
   Recycle,
   Sofa,
   Stethoscope,
-  TrainFront,
   Trash2,
   Utensils,
   type LucideIcon,
 } from "lucide-react";
 import { useApp } from "@/lib/app-context";
-import { DIALECT, MEDICAL, PHRASES, TRANSPORT_TIPS, TRASH, type MedicalCard } from "@/data/life";
+import { DIALECT, MEDICAL, PHRASES, TRASH, type MedicalCard } from "@/data/life";
 import { Card, SectionTitle } from "@/components/ui";
 import { BulletList, CardGrid, IconBadge, InfoCard, LinkButton, type Tone } from "@/components/info";
 import { Sheet } from "@/components/Sheet";
 import { MiniAppHeader } from "@/components/MiniAppHeader";
-import { TransportGuide } from "@/components/TransportGuide";
 import { SERVICE_BY_ID } from "@/lib/services";
 
 const TRASH_ICONS = [Trash2, Utensils, Recycle, Sofa];
@@ -48,24 +45,11 @@ export default function GuidePage() {
         tint="from-teal-100"
         title={t("navGuide")}
         sections={[
-          { id: "transport", label: t("transport") },
           { id: "medical", label: t("medical") },
           { id: "trash", label: t("trash") },
           { id: "korean", label: tr(SERVICE_BY_ID.korean.label) },
         ]}
       />
-
-      <SectionTitle icon={TrainFront} id="transport">{t("transport")}</SectionTitle>
-      <TransportGuide />
-      <h3 className="mt-6 mb-2 font-semibold text-slate-500 text-sm">{t("transportTips")}</h3>
-      <ul className="grid gap-2 sm:grid-cols-3">
-        {TRANSPORT_TIPS.map((tip, i) => (
-          <li key={i} className="flex gap-2.5 rounded-2xl bg-amber-50/70 border border-amber-200/70 p-3 text-sm">
-            <Lightbulb size={18} className="mt-0.5 shrink-0 text-amber-500" aria-hidden />
-            <span className="leading-relaxed ko-keep">{tr(tip)}</span>
-          </li>
-        ))}
-      </ul>
 
       <SectionTitle icon={Stethoscope} id="medical">{t("medical")}</SectionTitle>
       <CardGrid>

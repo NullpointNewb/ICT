@@ -59,7 +59,7 @@ export function AuthShell({
     <div className="max-w-md mx-auto">
       <div className="text-center mb-6">
         <span className="inline-flex">
-          <ServiceIcon icon={Icon} color="from-brand-500 to-brand-700" size="lg" />
+          <ServiceIcon icon={Icon} tone={{ bg: "#e3f1f4", fg: "#0b6f83" }} size="lg" />
         </span>
         <h1 className="mt-3 text-[22px] sm:text-[28px] font-bold tracking-tight text-ink">{title}</h1>
         <p className="mt-1.5 text-slate-600 text-[15px] leading-relaxed">{desc}</p>

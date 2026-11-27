@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "AI 상담",
-  description: "비자, 집 구하기, 병원, 교통 등 정착 질문을 한국어·영어·중국어·베트남어로 AI에게 물어보세요.",
+  title: "교통",
+  description: "부산·울산·경남 지역별 버스·지하철·교통카드 안내와 교통 꿀팁.",
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
