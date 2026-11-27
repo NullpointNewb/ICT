@@ -3,14 +3,14 @@
 import { Database, Info, Landmark, LocateFixed, Map as MapIcon, MapPin, Phone, ShieldCheck } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DATA_CHECKED_AT, PLACES, PLACE_CATEGORIES, REGION_CENTERS, type Place, type PlaceCategory } from "@/data/places";
+import { DATA_CHECKED_AT, PLACES, PLACE_CATEGORIES, type Place, type PlaceCategory } from "@/data/places";
 import { useApp } from "@/lib/app-context";
 import { Card, Chip, ChipRow, ExternalLink, Skeleton } from "@/components/ui";
 import { MiniAppHeader } from "@/components/MiniAppHeader";
 import { SERVICE_BY_ID } from "@/lib/services";
 import { MapAppLinks } from "@/components/MapAppLinks";
 import { MapSearch } from "@/components/MapSearch";
-import type { SearchedPin } from "@/components/LeafletMap";
+import type { MapView, SearchedPin } from "@/components/LeafletMap";
 import type { GeocodeResult } from "@/app/api/geocode/route";
 import { useHashChange } from "@/lib/use-hash";
 
@@ -51,13 +51,13 @@ export default function MapPage() {
 
   // 지역을 바꾸면 이전 선택은 무시하고 지역 중심으로 이동한다.
   const selectedPlace = selected && selected.region === region ? PLACES.find((p) => p.id === selected.id) : undefined;
-  const view = searched
+  const view: MapView = searched
     ? { lat: searched.lat, lng: searched.lng, zoom: 16 }
     : selectedPlace
       ? { lat: selectedPlace.lat, lng: selectedPlace.lng, zoom: 15 }
       : me
         ? { ...me, zoom: 11 }
-        : REGION_CENTERS[region];
+        : { region };
 
   const select = (id: string) => {
     setSearched(null);

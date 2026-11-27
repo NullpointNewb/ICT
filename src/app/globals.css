@@ -259,3 +259,28 @@ li:nth-child(2n) > .animate-wiggle {
     transition: none !important;
   }
 }
+
+/* 생활 지도: 시·도 이름표 */
+.dongnam-label {
+  display: inline-block;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.85);
+  border: 1.5px solid var(--c);
+  color: var(--c);
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.12);
+}
+
+/* 생활 지도: 동남권 밖(타일이 없는 곳 포함)은 웹사이트 배경색으로 */
+.leaflet-container.dongnam-map {
+  background: var(--color-canvas);
+}
+
+/* 생활 지도: 확대했을 때 쓰는 자세한 지도는 색을 조금 빼서 회색 지도와 어울리게 */
+.dongnam-detail-tiles {
+  filter: saturate(0.55) brightness(1.03);
+}

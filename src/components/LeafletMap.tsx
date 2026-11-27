@@ -7,16 +7,25 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { CircleMarker, MapContainer, Popup, TileLayer, useMap } from "react-leaflet";
 import { PLACE_CATEGORIES, type Place } from "@/data/places";
 import { useApp } from "@/lib/app-context";
+import { useRemountKey } from "@/lib/use-remount-key";
+import type { Region } from "@/lib/i18n";
+import { DONGNAM_BOUNDS, DONGNAM_MAX_BOUNDS, DongnamFrame, regionBounds } from "./DongnamFrame";
 import { MapAppLinks } from "./MapAppLinks";
 
-type View = { lat: number; lng: number; zoom: number };
+/** 특정 좌표로 이동하거나, 시·도(또는 동남권 전체)가 화면에 꼭 맞게 보이도록 한다. */
+export type MapView = { lat: number; lng: number; zoom: number } | { region: Region };
 export type SearchedPin = { id: string; name: string; address: string; lat: number; lng: number };
 
-function FlyTo({ view }: { view: View }) {
+function FlyTo({ view }: { view: MapView }) {
   const map = useMap();
+  const region = "region" in view ? view.region : null;
+  const lat = "lat" in view ? view.lat : 0;
+  const lng = "lng" in view ? view.lng : 0;
+  const zoom = "zoom" in view ? view.zoom : 0;
   useEffect(() => {
-    map.flyTo([view.lat, view.lng], view.zoom, { duration: 0.6 });
-  }, [map, view.lat, view.lng, view.zoom]);
+    if (region) map.flyToBounds(regionBounds(region), { padding: [12, 12], duration: 0.6 });
+    else map.flyTo([lat, lng], zoom, { duration: 0.6 });
+  }, [map, region, lat, lng, zoom]);
   return null;
 }
 
@@ -80,7 +89,7 @@ export default function LeafletMap({
   searched,
 }: {
   places: Place[];
-  view: View;
+  view: MapView;
   selectedId: string | null;
   onSelect: (id: string) => void;
   me: { lat: number; lng: number } | null;
@@ -88,13 +97,40 @@ export default function LeafletMap({
 }) {
   const { tr } = useApp();
   const colorOf = (p: Place) => PLACE_CATEGORIES.find((c) => c.id === p.category)?.color ?? "#0e8fa8";
+  // 다른 페이지에 다녀오면 지도를 새로 만든다 (use-remount-key.ts 참고).
+  const mapKey = useRemountKey();
 
   return (
-    <MapContainer center={[view.lat, view.lng]} zoom={view.zoom} scrollWheelZoom className="h-full w-full">
+    <MapContainer
+      key={mapKey}
+      bounds={DONGNAM_BOUNDS}
+      boundsOptions={{ padding: [4, 4] }}
+      maxBounds={DONGNAM_MAX_BOUNDS}
+      maxBoundsViscosity={1}
+      zoomSnap={0.25}
+      scrollWheelZoom
+      className="h-full w-full dongnam-map"
+    >
+      {/* 넓게 볼 때: 지명·도로가 거의 없는 밝은 회색 지도 (Esri Light Gray Base, API 키 불필요).
+          한국은 13단계까지만 있어서, 더 확대하면 아래 OpenStreetMap 이 그 위를 덮는다.
+          두 지도 모두 동남권 밖 타일은 아예 불러오지 않는다. */}
       <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        attribution='Tiles &copy; <a href="https://www.esri.com" target="_blank" rel="noopener noreferrer">Esri</a> — Esri, HERE, Garmin'
+        url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+        maxNativeZoom={13}
+        maxZoom={19}
+        bounds={DONGNAM_MAX_BOUNDS}
       />
+      {/* 길 찾을 만큼 확대했을 때: 도로·건물이 자세한 지도 (색을 조금 빼서 차분하게) */}
+      <TileLayer
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors · 행정경계 © 통계청'
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        minZoom={14}
+        maxZoom={19}
+        bounds={DONGNAM_MAX_BOUNDS}
+        className="dongnam-detail-tiles"
+      />
+      <DongnamFrame />
       <FlyTo view={view} />
       {me && (
         <CircleMarker
