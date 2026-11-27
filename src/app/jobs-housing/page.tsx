@@ -42,7 +42,7 @@ export default function JobsHousingPage() {
     <div>
       <PageTitle icon={Briefcase} title={t("navJobs")} />
 
-      <SectionTitle icon={Briefcase}>{t("jobsTitle")}</SectionTitle>
+      <SectionTitle icon={Briefcase} id="jobs">{t("jobsTitle")}</SectionTitle>
       <LinkGrid links={jobLinks} />
       <Card className="mt-3 bg-amber-50/70 border-amber-200/70">
         <ul className="space-y-2.5 text-[15px]">
@@ -55,7 +55,7 @@ export default function JobsHousingPage() {
         </ul>
       </Card>
 
-      <SectionTitle icon={Home}>{t("housingTitle")}</SectionTitle>
+      <SectionTitle icon={Home} id="housing">{t("housingTitle")}</SectionTitle>
       <h3 className="font-semibold text-slate-500 text-sm mb-2">{t("housingTypes")}</h3>
       <div className="grid gap-3 sm:grid-cols-3">
         {HOUSING_TYPES.map((h, i) => (
@@ -66,7 +66,7 @@ export default function JobsHousingPage() {
         ))}
       </div>
 
-      <Card className="mt-4 border-red-200 bg-red-50/60">
+      <Card id="lease-check" className="mt-4 border-red-200 bg-red-50/60">
         <h3 className="font-bold text-red-700 mb-3 flex items-center gap-2">
           <TriangleAlert size={18} aria-hidden />
           {t("housingCheckTitle")}

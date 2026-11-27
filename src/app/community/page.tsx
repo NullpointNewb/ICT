@@ -15,12 +15,13 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useApp } from "@/lib/app-context";
 import { usePersistentState } from "@/lib/store";
 import { REGION_LABELS, type DictKey, type PlaceRegion } from "@/lib/i18n";
 import type { Post, PostCategory } from "@/lib/community-store";
 import { Card, Chip, ChipRow, PageTitle, Skeleton } from "@/components/ui";
+import { useHashChange } from "@/lib/use-hash";
 
 const CATEGORIES: { id: PostCategory; key: DictKey; icon: LucideIcon; tone: string }[] = [
   { id: "question", key: "catQuestion", icon: CircleHelp, tone: "bg-sky-50 text-sky-700" },
@@ -45,6 +46,22 @@ export default function CommunityPage() {
   }, []);
 
   useEffect(load, [load]);
+
+  // 홈 추천 피드·서비스 아이콘에서 들어온 경우: #post-글id 는 그 글을 펼치고, #mentor 같은 분류 이름은 그 분류만 보여준다.
+  const scrollTarget = useRef<string | null>(null);
+  useHashChange((hash) => {
+    if (hash.startsWith("post-")) {
+      setCategory("all");
+      setOpenId(hash.slice("post-".length));
+      scrollTarget.current = hash;
+      requestAnimationFrame(() => scrollToPending(scrollTarget));
+    } else if (CATEGORIES.some((c) => c.id === hash)) {
+      setCategory(hash as PostCategory);
+    }
+  });
+  useEffect(() => {
+    if (posts) requestAnimationFrame(() => scrollToPending(scrollTarget));
+  }, [posts]);
 
   const upsert = (post: Post) =>
     setPosts((prev) => {
@@ -133,7 +150,7 @@ export default function CommunityPage() {
             const CatIcon = cat.icon;
             const open = openId === p.id;
             return (
-              <li key={p.id}>
+              <li key={p.id} id={`post-${p.id}`}>
                 <Card className={open ? "border-brand-200" : ""}>
                   <button
                     type="button"
@@ -175,6 +192,14 @@ export default function CommunityPage() {
       )}
     </div>
   );
+}
+
+/** 글 목록이 그려진 뒤에 기다리던 글로 스크롤한다. */
+function scrollToPending(target: { current: string | null }) {
+  const el = target.current && document.getElementById(target.current);
+  if (!el) return;
+  target.current = null;
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function relativeTime(iso: string, t: (k: DictKey) => string) {

@@ -16,7 +16,7 @@ export default function GuidePage() {
     <div>
       <PageTitle icon={BusFront} title={t("navGuide")} />
 
-      <SectionTitle icon={TrainFront}>{t("transport")}</SectionTitle>
+      <SectionTitle icon={TrainFront} id="transport">{t("transport")}</SectionTitle>
       <div className="grid gap-3 lg:grid-cols-3">
         {regions.map((r) => (
           <Card key={r}>
@@ -34,7 +34,7 @@ export default function GuidePage() {
         ))}
       </ul>
 
-      <SectionTitle icon={Recycle}>{t("trash")}</SectionTitle>
+      <SectionTitle icon={Recycle} id="trash">{t("trash")}</SectionTitle>
       <div className="grid gap-3 sm:grid-cols-2">
         {TRASH.map((item, i) => {
           const Icon = TRASH_ICONS[i] ?? Trash2;
@@ -52,7 +52,7 @@ export default function GuidePage() {
         })}
       </div>
 
-      <SectionTitle icon={Languages}>{t("korean")}</SectionTitle>
+      <SectionTitle icon={Languages} id="korean">{t("korean")}</SectionTitle>
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <h3 className="font-semibold text-slate-500 text-sm mb-1">{t("phrases")}</h3>

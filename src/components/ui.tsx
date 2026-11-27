@@ -26,13 +26,17 @@ export function PageTitle({
   );
 }
 
-export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`bg-white rounded-2xl border border-slate-200/70 shadow-card p-4 sm:p-5 ${className}`}>{children}</div>;
+export function Card({ children, className = "", id }: { children: ReactNode; className?: string; id?: string }) {
+  return (
+    <div id={id} className={`bg-white rounded-2xl border border-slate-200/70 shadow-card p-4 sm:p-5 ${className}`}>
+      {children}
+    </div>
+  );
 }
 
-export function SectionTitle({ icon: Icon, children }: { icon?: LucideIcon; children: ReactNode }) {
+export function SectionTitle({ icon: Icon, id, children }: { icon?: LucideIcon; id?: string; children: ReactNode }) {
   return (
-    <h2 className="flex items-center gap-2 text-lg sm:text-xl font-bold text-ink mb-3 mt-10 first:mt-0">
+    <h2 id={id} className="flex items-center gap-2 text-lg sm:text-xl font-bold text-ink mb-3 mt-10 first:mt-0">
       {Icon && <Icon size={20} className="text-brand-600" aria-hidden />}
       {children}
     </h2>

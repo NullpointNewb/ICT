@@ -29,11 +29,14 @@ body {
   letter-spacing: -0.01em;
 }
 
-/* 키보드 사용자에게만 또렷한 포커스 표시 */
-:focus-visible {
-  outline: 2px solid var(--color-brand-500);
-  outline-offset: 2px;
-  border-radius: 8px;
+/* 키보드 사용자에게만 또렷한 포커스 표시.
+   base 레이어에 두어서 자체 포커스 링이 있는 입력창(outline-none)은 이 테두리를 끌 수 있게 한다. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
 }
 
 /* 모바일 하단 탭바와 홈 인디케이터를 피하기 위한 여백 */
@@ -41,9 +44,31 @@ body {
   padding-bottom: calc(env(safe-area-inset-bottom) + 5.5rem);
 }
 
+/* 하단 탭바가 없는 미니앱 화면 */
+.pb-safe-mini {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 2.5rem);
+}
+
 @media (min-width: 1024px) {
-  .pb-safe {
+  .pb-safe,
+  .pb-safe-mini {
     padding-bottom: 3rem;
+  }
+}
+
+/* 한국어는 단어 중간에서 줄을 바꾸지 않는다 (중국어·베트남어에는 적용하지 않음) */
+html:lang(ko) .ko-keep {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* #해시로 이동할 때 고정 상단바에 가려지지 않게 */
+[id] {
+  scroll-margin-top: 4.5rem;
+}
+@media (min-width: 1024px) {
+  [id] {
+    scroll-margin-top: 8.5rem;
   }
 }
 
@@ -71,6 +96,23 @@ body {
 
 .animate-sheet {
   animation: sheet-up 0.18s ease-out;
+}
+
+/* 편집 모드 아이콘이 살짝 흔들린다 (홈 화면 편집처럼) */
+@keyframes wiggle {
+  0%,
+  100% {
+    transform: rotate(-1.2deg);
+  }
+  50% {
+    transform: rotate(1.2deg);
+  }
+}
+.animate-wiggle {
+  animation: wiggle 0.28s ease-in-out infinite;
+}
+li:nth-child(2n) > .animate-wiggle {
+  animation-delay: 0.14s;
 }
 
 @keyframes dot {

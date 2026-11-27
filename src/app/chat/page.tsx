@@ -4,6 +4,7 @@ import { Bot, MessageCircle, Plus, SendHorizontal } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useApp } from "@/lib/app-context";
 import { usePersistentState } from "@/lib/store";
+import { useHashChange } from "@/lib/use-hash";
 
 type Msg = { role: "user" | "assistant"; content: string };
 const NO_MESSAGES: Msg[] = [];
@@ -69,6 +70,13 @@ export default function ChatPage() {
       inputRef.current?.focus();
     }
   }
+
+  // 통합 검색의 'AI에게 묻기'에서 들어오면(#ask=질문) 바로 질문을 보낸다.
+  useHashChange((hash) => {
+    if (!hash.startsWith("ask=")) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    void send(hash.slice("ask=".length));
+  });
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -141,7 +149,7 @@ export default function ChatPage() {
           maxLength={2000}
           placeholder={t("chatPlaceholder")}
           aria-label={t("chatPlaceholder")}
-          className="flex-1 resize-none bg-transparent px-3 py-2.5 text-base leading-6 outline-none placeholder:text-slate-400"
+          className="flex-1 resize-none bg-transparent px-3 py-2.5 text-base leading-6 outline-none focus-visible:outline-none placeholder:text-slate-400"
         />
         <button
           type="submit"

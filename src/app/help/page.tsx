@@ -4,16 +4,26 @@ import { ChevronDown, Phone, Scale, Siren } from "lucide-react";
 import { useApp } from "@/lib/app-context";
 import { EMERGENCY_NUMBERS, HELP_CASES } from "@/data/support";
 import { ExternalLink, PageTitle, SectionTitle } from "@/components/ui";
+import { useHashChange } from "@/lib/use-hash";
 
 export default function HelpPage() {
   const { t, tr } = useApp();
+
+  // 검색·서비스 아이콘에서 #wages 처럼 들어오면 그 상황을 펼쳐서 보여준다.
+  useHashChange((hash) => {
+    const el = document.getElementById(hash);
+    if (el instanceof HTMLDetailsElement) {
+      el.open = true;
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  });
 
   return (
     <div>
       <PageTitle icon={Siren} title={t("navHelp")} />
       <p className="-mt-3 mb-6 rounded-2xl bg-brand-50 text-brand-900 px-4 py-3 text-[15px] leading-relaxed">{t("helpNote")}</p>
 
-      <SectionTitle icon={Phone}>{t("emergencyNumbers")}</SectionTitle>
+      <SectionTitle icon={Phone} id="emergency">{t("emergencyNumbers")}</SectionTitle>
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
         {EMERGENCY_NUMBERS.map((n, i) => (
           <a
@@ -33,10 +43,10 @@ export default function HelpPage() {
         ))}
       </div>
 
-      <SectionTitle icon={Scale}>{t("legalHelp")}</SectionTitle>
+      <SectionTitle icon={Scale} id="legal">{t("legalHelp")}</SectionTitle>
       <div className="space-y-2.5">
         {HELP_CASES.map((c) => (
-          <details key={c.id} className="group rounded-2xl border border-slate-200/70 bg-white shadow-card overflow-hidden">
+          <details key={c.id} id={c.id} className="group rounded-2xl border border-slate-200/70 bg-white shadow-card overflow-hidden">
             <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center justify-between gap-3 p-4 sm:p-5 font-bold hover:bg-slate-50">
               {tr(c.title)}
               <ChevronDown size={20} className="shrink-0 text-slate-400 transition-transform group-open:rotate-180" aria-hidden />
