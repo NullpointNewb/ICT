@@ -200,7 +200,7 @@ export const SERVICES: Service[] = [
   // 안전·긴급
   {
     id: "help",
-    label: { ko: "긴급·법률", en: "SOS & Legal", zh: "紧急·法律", vi: "Khẩn cấp" },
+    label: { ko: "긴급·법률", en: "Emergency & Legal", zh: "紧急·法律", vi: "Khẩn cấp & Pháp lý" },
     href: "/help",
     icon: Siren,
     color: "from-red-400 to-red-600",
@@ -226,8 +226,11 @@ export const SERVICES: Service[] = [
 
 export const MAX_FAVORITES = 9;
 
-/** 처음 쓰는 사람의 '내 서비스' (홈 아이콘 그리드) */
-export const DEFAULT_FAVORITES = ["checklist", "map", "jobs", "housing", "chat", "community", "transport", "programs", "help"];
+/**
+ * 처음 쓰는 사람의 '내 서비스' (홈 아이콘 그리드).
+ * 홈 상단 큰 바로가기(체크리스트·생활 지도·일자리·주거·긴급·법률)와 겹치지 않게 고른다.
+ */
+export const DEFAULT_FAVORITES = ["chat", "arc", "community", "transport", "trash", "korean", "programs", "mentor", "call1345"];
 
 export const SERVICE_BY_ID: Record<string, Service> = Object.fromEntries(SERVICES.map((s) => [s.id, s]));
 

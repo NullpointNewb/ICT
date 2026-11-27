@@ -46,7 +46,7 @@ const dict = {
   navChecklist: { ko: "정착 체크리스트", en: "Checklist", zh: "定居清单", vi: "Danh sách việc cần làm" },
   navMap: { ko: "생활 지도", en: "Map", zh: "生活地图", vi: "Bản đồ" },
   navJobs: { ko: "일자리·주거", en: "Jobs & Housing", zh: "工作·住房", vi: "Việc làm & Nhà ở" },
-  navChat: { ko: "AI 상담", en: "AI Help", zh: "AI咨询", vi: "Tư vấn AI" },
+  navChat: { ko: "AI 상담", en: "AI Help", zh: "AI咨询", vi: "Hỏi AI" },
   navCommunity: { ko: "커뮤니티", en: "Community", zh: "社区", vi: "Cộng đồng" },
   navGuide: { ko: "생활 가이드", en: "Living Guide", zh: "生活指南", vi: "Hướng dẫn sống" },
   navEvents: { ko: "행사·교육", en: "Events & Classes", zh: "活动·教育", vi: "Sự kiện & Lớp học" },
@@ -122,6 +122,12 @@ const dict = {
   cancel: { ko: "취소", en: "Cancel", zh: "取消", vi: "Hủy" },
   reply: { ko: "댓글", en: "Reply", zh: "回复", vi: "Bình luận" },
   replies: { ko: "댓글", en: "replies", zh: "条回复", vi: "bình luận" },
+  noReplies: {
+    ko: "아직 댓글이 없어요. 첫 댓글을 남겨 보세요!",
+    en: "No replies yet. Be the first to reply!",
+    zh: "还没有回复，来写第一条吧！",
+    vi: "Chưa có bình luận. Hãy là người đầu tiên!",
+  },
   noPosts: { ko: "아직 글이 없어요. 첫 글을 남겨 보세요!", en: "No posts yet. Be the first!", zh: "还没有帖子，来发第一帖吧！", vi: "Chưa có bài viết. Hãy là người đầu tiên!" },
   catQuestion: { ko: "질문", en: "Question", zh: "提问", vi: "Hỏi đáp" },
   catTip: { ko: "정보·팁", en: "Tips", zh: "信息·技巧", vi: "Mẹo" },
@@ -194,11 +200,10 @@ const dict = {
 
   // 하단 탭 (짧은 이름)
   tabHome: { ko: "홈", en: "Home", zh: "首页", vi: "Trang chủ" },
-  tabChecklist: { ko: "할 일", en: "To-do", zh: "清单", vi: "Việc cần làm" },
-  tabMap: { ko: "지도", en: "Map", zh: "地图", vi: "Bản đồ" },
+  tabChecklist: { ko: "체크리스트", en: "Checklist", zh: "定居清单", vi: "Việc cần làm" },
   tabChat: { ko: "AI 상담", en: "AI Help", zh: "AI咨询", vi: "Hỏi AI" },
 
-  emergencyShort: { ko: "긴급", en: "SOS", zh: "紧急", vi: "Khẩn cấp" },
+  emergencyShort: { ko: "긴급", en: "Emergency", zh: "紧急", vi: "Khẩn cấp" },
   police: { ko: "경찰", en: "Police", zh: "警察", vi: "Cảnh sát" },
   fireAmbulance: { ko: "화재·구급", en: "Fire/Ambulance", zh: "火警·急救", vi: "Cứu hỏa/Cấp cứu" },
   foreignerLine: { ko: "외국인 상담", en: "Foreigner help", zh: "外国人咨询", vi: "Hỗ trợ người nước ngoài" },
@@ -348,9 +353,9 @@ const dict = {
 
   // 통합 검색
   searchPlaceholder: {
-    ko: "서비스·장소·할 일 검색",
-    en: "Search services, places, tasks",
-    zh: "搜索服务·地点·待办",
+    ko: "서비스·장소·체크리스트 검색",
+    en: "Search services, places, checklist",
+    zh: "搜索服务·地点·清单",
     vi: "Tìm dịch vụ, địa điểm, việc cần làm",
   },
   recentSearches: { ko: "최근 검색", en: "Recent searches", zh: "最近搜索", vi: "Tìm kiếm gần đây" },
@@ -380,6 +385,9 @@ const dict = {
 
   // 홈
   notice: { ko: "알림", en: "News", zh: "通知", vi: "Thông báo" },
+  banner: { ko: "배너", en: "Banner", zh: "横幅", vi: "Biểu ngữ" },
+  pause: { ko: "자동 넘김 멈추기", en: "Pause auto-scroll", zh: "暂停自动切换", vi: "Dừng tự chuyển" },
+  play: { ko: "자동 넘김 켜기", en: "Resume auto-scroll", zh: "恢复自动切换", vi: "Bật tự chuyển" },
   tagSafety: { ko: "안전", en: "Safety", zh: "安全", vi: "An toàn" },
   tagLife: { ko: "생활", en: "Life", zh: "生活", vi: "Đời sống" },
   noticeSafety: {

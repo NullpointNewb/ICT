@@ -3,7 +3,9 @@
 import { Briefcase, Home, Lightbulb, TriangleAlert } from "lucide-react";
 import { useApp } from "@/lib/app-context";
 import { HOUSING_CHECKS, HOUSING_LINKS, HOUSING_TYPES, JOB_LINKS, JOB_TIPS, type LinkCard } from "@/data/life";
-import { Card, ExternalLink, PageTitle, SectionTitle } from "@/components/ui";
+import { Card, ExternalLink, SectionTitle } from "@/components/ui";
+import { MiniAppHeader } from "@/components/MiniAppHeader";
+import { SERVICE_BY_ID } from "@/lib/services";
 
 function LinkGrid({ links }: { links: LinkCard[] }) {
   const { tr, t, userType } = useApp();
@@ -40,7 +42,17 @@ export default function JobsHousingPage() {
 
   return (
     <div>
-      <PageTitle icon={Briefcase} title={t("navJobs")} />
+      <MiniAppHeader
+        icon={Briefcase}
+        color={SERVICE_BY_ID.jobs.color}
+        tint="from-amber-100"
+        title={t("navJobs")}
+        sections={[
+          { id: "jobs", label: t("jobsTitle") },
+          { id: "housing", label: t("housingTitle") },
+          { id: "lease-check", label: t("housingCheckTitle") },
+        ]}
+      />
 
       <SectionTitle icon={Briefcase} id="jobs">{t("jobsTitle")}</SectionTitle>
       <LinkGrid links={jobLinks} />

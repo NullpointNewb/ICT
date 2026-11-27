@@ -7,20 +7,38 @@ import {
   GraduationCap,
   HandCoins,
   Megaphone,
+  Pause,
   Phone,
+  Play,
   ShieldCheck,
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useApp } from "@/lib/app-context";
 import { useChecklistProgress } from "@/lib/checklist-progress";
 import { useFavorites } from "@/lib/favorites";
 import type { DictKey } from "@/lib/i18n";
+import { useAutoplay } from "@/lib/use-autoplay";
 import { AllServicesTile, ServiceTile } from "@/components/ServiceTile";
 
-const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** 자동 넘김 멈춤/재생 버튼 */
+function AutoplayButton({ playing, onClick, label }: { playing: boolean; onClick: () => void; label: string }) {
+  const { t } = useApp();
+  const Icon = playing ? Pause : Play;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`${label} ${playing ? t("pause") : t("play")}`}
+      title={playing ? t("pause") : t("play")}
+      className="shrink-0 w-8 h-8 rounded-full inline-flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+    >
+      <Icon size={14} fill="currentColor" aria-hidden />
+    </button>
+  );
+}
 
 /** 홈의 '내 서비스' 아이콘 그리드 (9개 + 전체) */
 export function MyServicesCard() {
@@ -69,17 +87,11 @@ export function NoticeTicker() {
     { tag: t("tagLife"), tone: "bg-sky-50 text-sky-700", text: t("tipKoreanApps"), href: "/map" },
   ];
   const [index, setIndex] = useState(0);
-  const count = notices.length;
-  const current = index % count;
-
-  useEffect(() => {
-    if (prefersReducedMotion()) return;
-    const id = setInterval(() => setIndex((i) => i + 1), 3800);
-    return () => clearInterval(id);
-  }, []);
+  const current = index % notices.length;
+  const auto = useAutoplay(3800, () => setIndex((i) => i + 1));
 
   return (
-    <div className="flex items-center gap-2.5 bg-white rounded-2xl border border-slate-200/70 shadow-card h-12 pl-3.5 pr-2">
+    <div {...auto.holdProps} className="flex items-center gap-2.5 bg-white rounded-2xl border border-slate-200/70 shadow-card h-12 pl-3.5 pr-1.5">
       <span className="shrink-0 inline-flex items-center gap-1 text-brand-700 font-extrabold text-[13px]">
         <Megaphone size={16} aria-hidden />
         {t("notice")}
@@ -88,28 +100,21 @@ export function NoticeTicker() {
       <div className="relative flex-1 min-w-0 h-6 overflow-hidden">
         <ul className="transition-transform duration-500 ease-out" style={{ transform: `translateY(-${current * 1.5}rem)` }}>
           {notices.map((n, i) => (
-            <li key={n.href} className="h-6">
+            <li key={n.href} className="h-6" aria-hidden={i !== current}>
               <Link
                 href={n.href}
                 tabIndex={i === current ? 0 : -1}
-                aria-hidden={i !== current}
                 className="flex items-center gap-2 h-6 text-sm text-slate-700 hover:text-brand-700"
               >
                 <span className={`shrink-0 rounded-md px-1.5 py-px text-[11px] font-bold ${n.tone}`}>{n.tag}</span>
                 <span className="truncate">{n.text}</span>
+                <ChevronRight size={16} className="shrink-0 text-slate-300 ml-auto" aria-hidden />
               </Link>
             </li>
           ))}
         </ul>
       </div>
-      <button
-        type="button"
-        onClick={() => setIndex((i) => i + 1)}
-        aria-label={t("more")}
-        className="shrink-0 w-8 h-8 rounded-full inline-flex items-center justify-center text-slate-400 hover:bg-slate-100"
-      >
-        <ChevronRight size={18} aria-hidden />
-      </button>
+      <AutoplayButton playing={auto.playing} onClick={auto.toggle} label={t("notice")} />
     </div>
   );
 }
@@ -123,7 +128,7 @@ const BANNERS: Banner[] = [
   { href: "/chat", title: "bannerAiTitle", sub: "bannerAiSub", icon: Sparkles, color: "from-violet-600 to-fuchsia-500" },
 ];
 
-/** 좌우로 넘기는 배너. 몇 초마다 저절로 넘어가고, 손으로 넘기면 잠시 멈춘다. */
+/** 좌우로 넘기는 배너. 몇 초마다 저절로 넘어가고, 손으로 넘기거나 마우스를 올리면 멈춘다. */
 export function BannerCarousel() {
   const { t } = useApp();
   const scroller = useRef<HTMLDivElement>(null);
@@ -131,34 +136,29 @@ export function BannerCarousel() {
   const [active, setActive] = useState(0);
 
   const slideWidth = () => {
-    const el = scroller.current;
-    const first = el?.firstElementChild as HTMLElement | null;
+    const first = scroller.current?.firstElementChild as HTMLElement | null;
     return first ? first.offsetWidth + 12 : 1;
   };
 
-  useEffect(() => {
-    if (prefersReducedMotion()) return;
-    const id = setInterval(() => {
-      const el = scroller.current;
-      if (!el || Date.now() - lastTouch.current < 6000) return;
-      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
-      el.scrollTo({ left: atEnd ? 0 : el.scrollLeft + slideWidth(), behavior: "smooth" });
-    }, 4500);
-    return () => clearInterval(id);
-  }, []);
+  const auto = useAutoplay(4500, () => {
+    const el = scroller.current;
+    // 손으로 넘긴 직후에는 기다린다.
+    if (!el || Date.now() - lastTouch.current < 6000) return;
+    const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
+    el.scrollTo({ left: atEnd ? 0 : el.scrollLeft + slideWidth(), behavior: "smooth" });
+  });
 
   const touched = () => {
     lastTouch.current = Date.now();
   };
 
   return (
-    <div>
+    <div {...auto.holdProps}>
       <div
         ref={scroller}
         onScroll={(e) => setActive(Math.round(e.currentTarget.scrollLeft / slideWidth()))}
         onPointerDown={touched}
         onWheel={touched}
-        onFocus={touched}
         className="no-scrollbar flex gap-3 overflow-x-auto snap-x snap-mandatory -mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0 sm:scroll-px-0"
       >
         {BANNERS.map((b) => {
@@ -177,10 +177,15 @@ export function BannerCarousel() {
           );
         })}
       </div>
-      <div className="flex justify-center gap-1.5 mt-2.5" aria-hidden>
+      <div className="flex items-center justify-center gap-1.5 mt-1">
         {BANNERS.map((b, i) => (
-          <span key={b.href} className={`h-1.5 rounded-full transition-all ${i === active ? "w-4 bg-brand-600" : "w-1.5 bg-slate-300"}`} />
+          <span
+            key={b.href}
+            aria-hidden
+            className={`h-1.5 rounded-full transition-all ${i === active ? "w-4 bg-brand-600" : "w-1.5 bg-slate-300"}`}
+          />
         ))}
+        <AutoplayButton playing={auto.playing} onClick={auto.toggle} label={t("banner")} />
       </div>
     </div>
   );

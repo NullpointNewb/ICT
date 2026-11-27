@@ -1,10 +1,12 @@
 "use client";
 
-import { BusFront, Languages, Lightbulb, Recycle, Sofa, TrainFront, Trash2, Utensils } from "lucide-react";
+import { BookOpen, Languages, Lightbulb, Recycle, Sofa, TrainFront, Trash2, Utensils } from "lucide-react";
 import { useApp } from "@/lib/app-context";
 import { REGION_LABELS, type PlaceRegion } from "@/lib/i18n";
 import { DIALECT, PHRASES, TRANSPORT, TRANSPORT_TIPS, TRASH } from "@/data/life";
-import { Card, PageTitle, SectionTitle } from "@/components/ui";
+import { Card, SectionTitle } from "@/components/ui";
+import { MiniAppHeader } from "@/components/MiniAppHeader";
+import { SERVICE_BY_ID } from "@/lib/services";
 
 const TRASH_ICONS = [Trash2, Utensils, Recycle, Sofa];
 
@@ -14,7 +16,17 @@ export default function GuidePage() {
 
   return (
     <div>
-      <PageTitle icon={BusFront} title={t("navGuide")} />
+      <MiniAppHeader
+        icon={BookOpen}
+        color={SERVICE_BY_ID.guide.color}
+        tint="from-teal-100"
+        title={t("navGuide")}
+        sections={[
+          { id: "transport", label: t("transport") },
+          { id: "trash", label: t("trash") },
+          { id: "korean", label: tr(SERVICE_BY_ID.korean.label) },
+        ]}
+      />
 
       <SectionTitle icon={TrainFront} id="transport">{t("transport")}</SectionTitle>
       <div className="grid gap-3 lg:grid-cols-3">

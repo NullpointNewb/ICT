@@ -4,6 +4,7 @@ import { Briefcase, ChevronDown, ListChecks, Map, Siren, type LucideIcon } from 
 import Link from "next/link";
 import { useApp } from "@/lib/app-context";
 import { REGION_LABELS, USER_TYPE_LABELS } from "@/lib/i18n";
+import { SERVICE_BY_ID } from "@/lib/services";
 import { openPanel } from "@/lib/ui-store";
 
 /**
@@ -12,11 +13,12 @@ import { openPanel } from "@/lib/ui-store";
  */
 export function HomeHero() {
   const { t, tr, region, userType } = useApp();
+  // 이름은 '내 서비스'·전체 서비스와 같게 쓴다.
   const actions: { href: string; label: string; icon: LucideIcon; sos?: boolean }[] = [
-    { href: "/checklist", label: t("tabChecklist"), icon: ListChecks },
-    { href: "/map", label: t("tabMap"), icon: Map },
+    { href: "/checklist", label: tr(SERVICE_BY_ID.checklist.label), icon: ListChecks },
+    { href: "/map", label: tr(SERVICE_BY_ID.map.label), icon: Map },
     { href: "/jobs-housing", label: t("navJobs"), icon: Briefcase },
-    { href: "/help", label: t("emergencyShort"), icon: Siren, sos: true },
+    { href: "/help", label: tr(SERVICE_BY_ID.help.label), icon: Siren, sos: true },
   ];
 
   return (

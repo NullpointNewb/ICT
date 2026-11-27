@@ -4,7 +4,8 @@ import { BookOpen, CalendarDays, CalendarHeart, PartyPopper, Users } from "lucid
 import { useApp } from "@/lib/app-context";
 import { REGION_LABELS } from "@/lib/i18n";
 import { FESTIVALS, PROGRAMS } from "@/data/support";
-import { Card, ExternalLink, PageTitle, SectionTitle } from "@/components/ui";
+import { Card, ExternalLink, SectionTitle } from "@/components/ui";
+import { MiniAppHeader } from "@/components/MiniAppHeader";
 
 export default function EventsPage() {
   const { t, tr, region } = useApp();
@@ -12,7 +13,17 @@ export default function EventsPage() {
 
   return (
     <div>
-      <PageTitle icon={CalendarHeart} title={t("navEvents")} desc={t("eventsNote")} />
+      <MiniAppHeader
+        icon={CalendarHeart}
+        color="from-orange-400 to-pink-500"
+        tint="from-orange-100"
+        title={t("navEvents")}
+        desc={t("eventsNote")}
+        sections={[
+          { id: "programs", label: t("programs") },
+          { id: "festivals", label: t("festivals") },
+        ]}
+      />
 
       <SectionTitle icon={BookOpen} id="programs">{t("programs")}</SectionTitle>
       <div className="grid gap-3 sm:grid-cols-2">

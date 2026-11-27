@@ -3,7 +3,9 @@
 import { ChevronDown, Phone, Scale, Siren } from "lucide-react";
 import { useApp } from "@/lib/app-context";
 import { EMERGENCY_NUMBERS, HELP_CASES } from "@/data/support";
-import { ExternalLink, PageTitle, SectionTitle } from "@/components/ui";
+import { ExternalLink, SectionTitle } from "@/components/ui";
+import { MiniAppHeader } from "@/components/MiniAppHeader";
+import { SERVICE_BY_ID } from "@/lib/services";
 import { useHashChange } from "@/lib/use-hash";
 
 export default function HelpPage() {
@@ -20,8 +22,17 @@ export default function HelpPage() {
 
   return (
     <div>
-      <PageTitle icon={Siren} title={t("navHelp")} />
-      <p className="-mt-3 mb-6 rounded-2xl bg-brand-50 text-brand-900 px-4 py-3 text-[15px] leading-relaxed">{t("helpNote")}</p>
+      <MiniAppHeader
+        icon={Siren}
+        color={SERVICE_BY_ID.help.color}
+        tint="from-red-100"
+        title={t("navHelp")}
+        sections={[
+          { id: "emergency", label: t("emergencyNumbers") },
+          { id: "legal", label: t("legalHelp") },
+        ]}
+      />
+      <p className="mt-2 mb-6 rounded-2xl bg-brand-50 text-brand-900 px-4 py-3 text-[15px] leading-relaxed">{t("helpNote")}</p>
 
       <SectionTitle icon={Phone} id="emergency">{t("emergencyNumbers")}</SectionTitle>
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">

@@ -5,7 +5,9 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DATA_CHECKED_AT, PLACES, PLACE_CATEGORIES, REGION_CENTERS, type Place, type PlaceCategory } from "@/data/places";
 import { useApp } from "@/lib/app-context";
-import { Card, Chip, ChipRow, ExternalLink, PageTitle, Skeleton } from "@/components/ui";
+import { Card, Chip, ChipRow, ExternalLink, Skeleton } from "@/components/ui";
+import { MiniAppHeader } from "@/components/MiniAppHeader";
+import { SERVICE_BY_ID } from "@/lib/services";
 import { MapAppLinks } from "@/components/MapAppLinks";
 import { MapSearch } from "@/components/MapSearch";
 import type { SearchedPin } from "@/components/LeafletMap";
@@ -130,7 +132,7 @@ export default function MapPage() {
 
   return (
     <div>
-      <PageTitle icon={MapIcon} title={t("navMap")} desc={t("tipKoreanApps")} />
+      <MiniAppHeader icon={MapIcon} color={SERVICE_BY_ID.map.color} tint="from-sky-100" title={t("navMap")} desc={t("tipKoreanApps")} />
 
       <MapSearch onPickPlace={pickPlaceFromSearch} onPickResult={pickSearchResult} />
 

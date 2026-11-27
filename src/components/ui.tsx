@@ -36,7 +36,7 @@ export function Card({ children, className = "", id }: { children: ReactNode; cl
 
 export function SectionTitle({ icon: Icon, id, children }: { icon?: LucideIcon; id?: string; children: ReactNode }) {
   return (
-    <h2 id={id} className="flex items-center gap-2 text-lg sm:text-xl font-bold text-ink mb-3 mt-10 first:mt-0">
+    <h2 id={id} className="flex items-center gap-2 text-lg sm:text-xl font-bold text-ink mb-3 mt-10 first:mt-0 [nav+&]:mt-4">
       {Icon && <Icon size={20} className="text-brand-600" aria-hidden />}
       {children}
     </h2>

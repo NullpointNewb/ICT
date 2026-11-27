@@ -62,13 +62,13 @@ html:lang(ko) .ko-keep {
   overflow-wrap: anywhere;
 }
 
-/* #해시로 이동할 때 고정 상단바에 가려지지 않게 */
+/* #해시로 이동할 때 고정 상단바·섹션 탭에 가려지지 않게 */
 [id] {
-  scroll-margin-top: 4.5rem;
+  scroll-margin-top: 7.75rem;
 }
 @media (min-width: 1024px) {
   [id] {
-    scroll-margin-top: 8.5rem;
+    scroll-margin-top: 11.5rem;
   }
 }
 
