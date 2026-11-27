@@ -118,7 +118,7 @@ export const SERVICES: Service[] = [
   {
     id: "transport",
     label: { ko: "교통", en: "Transport", zh: "交通", vi: "Giao thông" },
-    href: "/guide#transport",
+    href: "/transport",
     icon: TrainFront,
     color: "from-cyan-500 to-blue-600",
     category: "life",
