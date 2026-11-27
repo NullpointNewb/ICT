@@ -94,6 +94,121 @@ body {
   animation-delay: 0.3s;
 }
 
+/* 스탬프 투어 지도 핀 */
+.stamp-pin {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 3px dashed var(--pin);
+  box-shadow: 0 2px 8px rgb(15 23 42 / 0.25);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.15s ease-out;
+}
+.stamp-pin > span {
+  filter: grayscale(0.6);
+  opacity: 0.75;
+}
+.stamp-pin.is-stamped {
+  background: var(--pin);
+  border: 3px solid #ffffff;
+}
+.stamp-pin.is-stamped > span {
+  filter: none;
+  opacity: 1;
+}
+.stamp-pin > i {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--color-coral-500);
+  color: #ffffff;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #ffffff;
+}
+.stamp-pin.is-selected {
+  font-size: 22px;
+  box-shadow: 0 0 0 5px rgb(14 143 168 / 0.25), 0 4px 12px rgb(15 23 42 / 0.3);
+}
+.stamp-pin.is-recommended::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 9999px;
+  border: 3px solid var(--color-coral-500);
+  animation: pin-pulse 1.6s ease-out infinite;
+}
+@keyframes pin-pulse {
+  from {
+    transform: scale(0.8);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
+/* 도장 찍히는 애니메이션 */
+@keyframes stamp-slam {
+  0% {
+    transform: scale(2.6) rotate(-28deg);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(0.92) rotate(-10deg);
+    opacity: 1;
+  }
+  70% {
+    transform: scale(1.04) rotate(-12deg);
+  }
+  100% {
+    transform: scale(1) rotate(-12deg);
+    opacity: 1;
+  }
+}
+@keyframes stamp-ring {
+  from {
+    transform: scale(0.6);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+@keyframes fade-up {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.animate-stamp {
+  animation: stamp-slam 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.animate-stamp-ring {
+  animation: stamp-ring 0.8s ease-out 0.3s both;
+}
+.animate-fade-up {
+  animation: fade-up 0.35s ease-out 0.5s both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
