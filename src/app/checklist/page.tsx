@@ -23,7 +23,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { CHECKLIST, PHASES, PHASE_OF, type ChecklistItem, type Phase } from "@/data/checklist";
 import { useApp } from "@/lib/app-context";
 import { useChecklistProgress } from "@/lib/checklist-progress";
@@ -32,6 +32,7 @@ import { useHashChange } from "@/lib/use-hash";
 import { Card, ExternalLink, InfoRow } from "@/components/ui";
 import { IconBadge, type Tone } from "@/components/info";
 import { Sheet } from "@/components/Sheet";
+import { Celebration } from "@/components/Celebration";
 import { MiniAppHeader } from "@/components/MiniAppHeader";
 import { SERVICE_BY_ID } from "@/lib/services";
 import { ProgressBar, UserTypePicker } from "@/components/UserTypePicker";
@@ -65,6 +66,17 @@ export default function ChecklistPage() {
   const { t } = useApp();
   const { items, done, doneCount, percent, toggle } = useChecklistProgress();
   const [openId, setOpenId] = useState<string | null>(null);
+  const [celebrate, setCelebrate] = useState(false);
+
+  // 마지막 남은 항목을 체크해 전부 끝낸 순간에만 축하 화면을 띄운다(이미 다 끝낸 상태로 들어올 때는 띄우지 않음).
+  const toggleItem = (id: string) => {
+    if (!done.has(id) && doneCount === items.length - 1) {
+      setOpenId(null);
+      setCelebrate(true);
+    }
+    toggle(id);
+  };
+  const closeCelebration = useCallback(() => setCelebrate(false), []);
 
   // 홈의 '다음 할 일'에서 들어오면(#항목id) 그 항목으로 이동해 상세 팝업을 연다.
   useHashChange((id) => {
@@ -110,7 +122,7 @@ export default function ChecklistPage() {
                     key={item.id}
                     item={item}
                     checked={done.has(item.id)}
-                    onToggleDone={() => toggle(item.id)}
+                    onToggleDone={() => toggleItem(item.id)}
                     onOpen={() => setOpenId(item.id)}
                   />
                 ))}
@@ -123,8 +135,16 @@ export default function ChecklistPage() {
       <ChecklistDetail
         item={openItem}
         checked={!!openItem && done.has(openItem.id)}
-        onToggleDone={() => openItem && toggle(openItem.id)}
+        onToggleDone={() => openItem && toggleItem(openItem.id)}
         onClose={() => setOpenId(null)}
+      />
+
+      <Celebration
+        open={celebrate}
+        title={t("settleCongrats")}
+        message={t("settleCongratsSub")}
+        closeLabel={t("close")}
+        onClose={closeCelebration}
       />
     </div>
   );

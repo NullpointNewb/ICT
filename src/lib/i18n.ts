@@ -333,6 +333,13 @@ const dict = {
   searchedPlace: { ko: "검색한 장소", en: "Searched place", zh: "搜索的地点", vi: "Địa điểm đã tìm" },
   forMe: { ko: "내 상황", en: "For you", zh: "适合您", vi: "Dành cho bạn" },
   markDone: { ko: "완료 표시", en: "Mark done", zh: "标记完成", vi: "Đánh dấu xong" },
+  settleCongrats: { ko: "정착을 축하합니다!", en: "Congratulations on settling in!", zh: "恭喜您顺利安顿下来！", vi: "Chúc mừng bạn đã ổn định cuộc sống!" },
+  settleCongratsSub: {
+    ko: "체크리스트를 모두 마쳤어요. 동남권에서의 새 생활을 응원해요.",
+    en: "You've finished the whole checklist. Enjoy your new life here.",
+    zh: "您已完成全部清单，祝您新生活愉快。",
+    vi: "Bạn đã hoàn thành toàn bộ danh sách. Chúc bạn có cuộc sống mới thật vui.",
+  },
 
   // 슈퍼앱 구조 (탭·미니앱)
   navMe: { ko: "내 정보", en: "My page", zh: "我的", vi: "Trang của tôi" },
