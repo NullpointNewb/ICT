@@ -2,6 +2,7 @@
 
 import {
   CircleHelp,
+  Flag,
   Coffee,
   HandHeart,
   Lightbulb,
@@ -10,6 +11,7 @@ import {
   MessagesSquare,
   PenLine,
   ShieldAlert,
+  Trash2,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -49,6 +51,8 @@ export default function CommunityPage() {
       const list = prev ?? [];
       return list.some((p) => p.id === post.id) ? list.map((p) => (p.id === post.id ? post : p)) : [post, ...list];
     });
+
+  const remove = (postId: string) => setPosts((prev) => (prev ?? []).filter((p) => p.id !== postId));
 
   const visible = (posts ?? []).filter(
     (p) => (region === "all" || p.region === region) && (category === "all" || p.category === category),
@@ -162,7 +166,7 @@ export default function CommunityPage() {
                       </span>
                     </p>
                   </button>
-                  {open && <PostDetail post={p} onUpdate={upsert} />}
+                  {open && <PostDetail post={p} onUpdate={upsert} onRemove={remove} />}
                 </Card>
               </li>
             );
@@ -193,9 +197,98 @@ function useNickname() {
   return usePersistentState<string>("settle.nickname", "");
 }
 
+// usePersistentState의 기본값은 참조가 바뀌지 않아야 하므로 모듈 상수로 둔다.
+const NO_TOKENS: Record<string, string> = {};
+const NO_REPORTS: string[] = [];
+
+/** 내가 쓴 글·댓글의 삭제용 토큰 (글/댓글 id → 토큰). 이 브라우저에만 저장된다. */
+function useOwnerTokens() {
+  return usePersistentState<Record<string, string>>("settle.ownerTokens", NO_TOKENS);
+}
+
+function useReported() {
+  return usePersistentState<string[]>("settle.reported", NO_REPORTS);
+}
+
+const smallBtn =
+  "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium leading-4 disabled:opacity-60";
+
+function DeleteButton({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
+  const { t } = useApp();
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`${smallBtn} border-slate-300 text-slate-600 hover:bg-slate-100`}
+    >
+      <Trash2 size={11} aria-hidden />
+      {t("deleteItem")}
+    </button>
+  );
+}
+
+function ReportButton({
+  postId,
+  replyId,
+  onHidden,
+  onError,
+}: {
+  postId: string;
+  replyId?: string;
+  onHidden: () => void;
+  onError: (msg: string | null) => void;
+}) {
+  const { t } = useApp();
+  const [reported, setReported] = useReported();
+  const [reporterId, setReporterId] = usePersistentState<string>("settle.reporterId", "");
+  const [busy, setBusy] = useState(false);
+  const id = replyId ?? postId;
+  const done = reported.includes(id);
+
+  async function report() {
+    if (done || !window.confirm(t("reportConfirm"))) return;
+    let rid = reporterId;
+    if (!rid) {
+      rid = crypto.randomUUID();
+      setReporterId(rid);
+    }
+    setBusy(true);
+    onError(null);
+    try {
+      const res = await fetch("/api/posts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "report", postId, replyId, reporterId: rid }),
+      });
+      if (!res.ok) throw new Error();
+      const data = (await res.json()) as { hidden: boolean };
+      setReported((prev) => [...prev, id].slice(-500));
+      if (data.hidden) onHidden();
+    } catch {
+      onError(t("reportFailed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={report}
+      disabled={busy || done}
+      className={`${smallBtn} border-red-200 text-red-600 hover:bg-red-50`}
+    >
+      <Flag size={11} aria-hidden />
+      {done ? t("reported") : t("reportItem")}
+    </button>
+  );
+}
+
 function PostForm({ onDone, onCancel }: { onDone: (p: Post) => void; onCancel: () => void }) {
   const { t, tr, region } = useApp();
   const [nickname, setNickname] = useNickname();
+  const [, setTokens] = useOwnerTokens();
   const [country, setCountry] = usePersistentState<string>("settle.country", "");
   const [postRegion, setPostRegion] = useState<PlaceRegion>(region === "all" ? "busan" : region);
   const [category, setCategory] = useState<PostCategory>("question");
@@ -219,7 +312,8 @@ function PostForm({ onDone, onCancel }: { onDone: (p: Post) => void; onCancel: (
         body: JSON.stringify({ author: nickname, country, region: postRegion, category, title, body }),
       });
       if (!res.ok) throw new Error();
-      const { post } = (await res.json()) as { post: Post };
+      const { post, ownerToken } = (await res.json()) as { post: Post; ownerToken: string };
+      setTokens((prev) => ({ ...prev, [post.id]: ownerToken }));
       onDone(post);
     } catch {
       setError(t("postFailed"));
@@ -285,12 +379,28 @@ function PostForm({ onDone, onCancel }: { onDone: (p: Post) => void; onCancel: (
   );
 }
 
-function PostDetail({ post, onUpdate }: { post: Post; onUpdate: (p: Post) => void }) {
+function PostDetail({
+  post,
+  onUpdate,
+  onRemove,
+}: {
+  post: Post;
+  onUpdate: (p: Post) => void;
+  onRemove: (postId: string) => void;
+}) {
   const { t } = useApp();
   const [nickname, setNickname] = useNickname();
+  const [tokens, setTokens] = useOwnerTokens();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const forgetToken = (id: string) =>
+    setTokens((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -307,7 +417,11 @@ function PostDetail({ post, onUpdate }: { post: Post; onUpdate: (p: Post) => voi
         body: JSON.stringify({ action: "reply", postId: post.id, author: nickname, body: text }),
       });
       if (!res.ok) throw new Error();
-      const data = (await res.json()) as { post: Post };
+      const data = (await res.json()) as { post: Post; reply?: { id: string }; ownerToken?: string };
+      if (data.reply && data.ownerToken) {
+        const { reply, ownerToken } = data;
+        setTokens((prev) => ({ ...prev, [reply.id]: ownerToken }));
+      }
       onUpdate(data.post);
       setText("");
     } catch {
@@ -317,15 +431,61 @@ function PostDetail({ post, onUpdate }: { post: Post; onUpdate: (p: Post) => voi
     }
   }
 
+  async function remove(replyId?: string) {
+    const id = replyId ?? post.id;
+    const token = tokens[id];
+    if (!token || !window.confirm(t(replyId ? "deleteReplyConfirm" : "deletePostConfirm"))) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/posts", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ postId: post.id, replyId, token }),
+      });
+      if (res.status === 404) {
+        // 이미 지워진 항목: 화면에서도 정리한다.
+        forgetToken(id);
+        if (replyId) onUpdate({ ...post, replies: post.replies.filter((r) => r.id !== replyId) });
+        else onRemove(post.id);
+        return;
+      }
+      if (!res.ok) throw new Error();
+      const data = (await res.json()) as { post: Post | null };
+      forgetToken(id);
+      if (replyId && data.post) onUpdate(data.post);
+      else onRemove(post.id);
+    } catch {
+      setError(t("deleteFailed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="mt-3">
       <p className="whitespace-pre-line text-slate-800 leading-relaxed">{post.body}</p>
-      <ul className="mt-4 space-y-2 border-t border-slate-100 pt-3">
+      <div className="mt-3 flex justify-end gap-1.5">
+        {tokens[post.id] && <DeleteButton onClick={() => remove()} disabled={busy} />}
+        <ReportButton postId={post.id} onHidden={() => onRemove(post.id)} onError={setError} />
+      </div>
+      <ul className="mt-3 space-y-2 border-t border-slate-100 pt-3">
         {post.replies.map((r) => (
           <li key={r.id} className="rounded-xl bg-slate-50 px-3 py-2">
-            <p className="text-xs text-slate-500">
-              {r.author} · {formatDate(r.createdAt)}
-            </p>
+            <div className="flex items-start gap-2">
+              <p className="text-xs text-slate-500 min-w-0 flex-1">
+                {r.author} · {formatDate(r.createdAt)}
+              </p>
+              <div className="flex shrink-0 gap-1">
+                {tokens[r.id] && <DeleteButton onClick={() => remove(r.id)} disabled={busy} />}
+                <ReportButton
+                  postId={post.id}
+                  replyId={r.id}
+                  onHidden={() => onUpdate({ ...post, replies: post.replies.filter((x) => x.id !== r.id) })}
+                  onError={setError}
+                />
+              </div>
+            </div>
             <p className="text-sm whitespace-pre-line">{r.body}</p>
           </li>
         ))}
