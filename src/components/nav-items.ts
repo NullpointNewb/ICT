@@ -7,6 +7,7 @@ import {
   Map,
   MessageCircle,
   Siren,
+  Stamp,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -27,6 +28,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/checklist", key: "navChecklist", tabKey: "tabChecklist", icon: ListChecks, tone: "bg-emerald-50 text-emerald-700" },
   { href: "/map", key: "navMap", tabKey: "tabMap", icon: Map, tone: "bg-sky-50 text-sky-700" },
   { href: "/chat", key: "navChat", tabKey: "tabChat", icon: MessageCircle, tone: "bg-violet-50 text-violet-700" },
+  { href: "/stamp", key: "navStamp", icon: Stamp, tone: "bg-cyan-50 text-cyan-700" },
   { href: "/jobs-housing", key: "navJobs", icon: Briefcase, tone: "bg-amber-50 text-amber-700" },
   { href: "/community", key: "navCommunity", icon: Users, tone: "bg-pink-50 text-pink-700" },
   { href: "/guide", key: "navGuide", icon: BusFront, tone: "bg-teal-50 text-teal-700" },

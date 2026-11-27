@@ -50,6 +50,7 @@ const dict = {
   navCommunity: { ko: "커뮤니티", en: "Community", zh: "社区", vi: "Cộng đồng" },
   navGuide: { ko: "생활 가이드", en: "Living Guide", zh: "生活指南", vi: "Hướng dẫn sống" },
   navEvents: { ko: "행사·교육", en: "Events & Classes", zh: "活动·教育", vi: "Sự kiện & Lớp học" },
+  navStamp: { ko: "스탬프 투어", en: "Stamp Tour", zh: "集章之旅", vi: "Đóng dấu" },
   navHelp: { ko: "긴급·법률", en: "Emergency & Legal", zh: "紧急·法律", vi: "Khẩn cấp & Pháp lý" },
   more: { ko: "더보기", en: "More", zh: "更多", vi: "Thêm" },
   region: { ko: "지역", en: "Region", zh: "地区", vi: "Khu vực" },
