@@ -291,9 +291,8 @@ const dict = {
   },
 
   // 체크리스트
-  phaseArrival: { ko: "도착 후 바로", en: "Right after arrival", zh: "抵达后立即", vi: "Ngay khi đến" },
-  phaseMonth: { ko: "첫 한 달 안에", en: "Within the first month", zh: "第一个月内", vi: "Trong tháng đầu" },
-  phaseLife: { ko: "생활에 적응하며", en: "As you settle in", zh: "适应生活时", vi: "Khi đã ổn định" },
+  phaseEssential: { ko: "한국에 와서 필수적으로 해야 할 일", en: "Must-do after arriving in Korea", zh: "来韩国后必须办理的事", vi: "Việc bắt buộc khi đến Hàn Quốc" },
+  phaseConvenience: { ko: "편리한 생활을 위한 일", en: "For a more convenient life", zh: "让生活更便利的事", vi: "Việc giúp cuộc sống thuận tiện hơn" },
   showDetails: { ko: "자세히", en: "Details", zh: "详情", vi: "Chi tiết" },
   hideDetails: { ko: "접기", en: "Hide", zh: "收起", vi: "Thu gọn" },
   // 언어·지역 버튼

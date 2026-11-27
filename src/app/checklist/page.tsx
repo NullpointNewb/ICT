@@ -37,7 +37,7 @@ import { MiniAppHeader } from "@/components/MiniAppHeader";
 import { SERVICE_BY_ID } from "@/lib/services";
 import { ProgressBar, UserTypePicker } from "@/components/UserTypePicker";
 
-const PHASE_KEY: Record<Phase, DictKey> = { arrival: "phaseArrival", month: "phaseMonth", life: "phaseLife" };
+const PHASE_KEY: Record<Phase, DictKey> = { essential: "phaseEssential", convenience: "phaseConvenience" };
 const CHECKLIST_IDS = new Set(CHECKLIST.map((i) => i.id));
 
 /** 항목별 주제 아이콘: 행정(남색)·금융(초록)·통신(하늘)·의료/긴급(빨강)·주거(장미)·일자리(주황)·교육(보라)·교통(청록) */

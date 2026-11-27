@@ -10,7 +10,7 @@ export function useChecklistProgress() {
   const { userType } = useApp();
   const [doneIds, setDoneIds] = useAccountState<string[]>("checklist", EMPTY);
 
-  // 도착 직후 → 첫 달 → 생활 적응 순서로 정렬해 홈의 '다음 할 일'과 체크리스트 순서를 맞춘다.
+  // 필수 → 편의 순서로 정렬해 홈의 '다음 할 일'과 체크리스트 순서를 맞춘다.
   const items = CHECKLIST.filter((item) => item.for.includes(userType)).sort(
     (a, b) => PHASES.indexOf(PHASE_OF[a.id]) - PHASES.indexOf(PHASE_OF[b.id]),
   );
