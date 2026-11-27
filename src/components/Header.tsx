@@ -13,6 +13,8 @@ import { MiniAppMenu } from "./MiniAppMenu";
 import { ServicesMegaMenu } from "./ServicesMegaMenu";
 import { AVATAR } from "./avatar";
 import { Logo } from "./Logo";
+import { LoginLink } from "./AccountButton";
+import { AdminInboxButton } from "./AdminInboxButton";
 
 /**
  * 상단바.
@@ -124,6 +126,7 @@ function TabBar() {
           <Search size={17} aria-hidden />
         </button>
         <LangPill />
+        <AdminInboxButton />
         <SosButton />
       </div>
     </div>
@@ -243,6 +246,10 @@ function DesktopBar() {
           <span className="max-w-[8rem] truncate">{tr(REGION_LABELS[region])}</span>
           <ChevronDown size={14} className="text-slate-400" aria-hidden />
         </button>
+        {/* 관리자 신고함 (관리자에게만 보임) */}
+        <AdminInboxButton />
+        {/* 로그인 전에는 로그인 버튼, 로그인 후 계정 정보는 '나' 화면에서 본다 */}
+        <LoginLink />
         <Link
           href="/me"
           aria-label={`${t("navMe")} · ${tr(USER_TYPE_LABELS[userType])}`}

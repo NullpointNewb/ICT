@@ -4,6 +4,9 @@ import { X } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+/** 열려 있는 시트 순서. 시트 위에 시트가 열리면 Esc는 맨 위 시트만 닫는다. */
+const openStack: symbol[] = [];
+
 /**
  * 모바일에서는 아래에서 올라오는 시트, PC에서는 가운데 대화상자.
  * 모든 팝업은 오른쪽 위 X 버튼과 아래쪽 버튼(기본: '닫기')으로 닫을 수 있다.
@@ -34,15 +37,18 @@ export function Sheet({
 
   useEffect(() => {
     if (!open) return;
+    const me = Symbol("sheet");
+    openStack.push(me);
     const prevOverflow = document.body.style.overflow;
     const prevFocus = document.activeElement as HTMLElement | null;
     document.body.style.overflow = "hidden";
     panelRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCloseRef.current();
+      if (e.key === "Escape" && openStack[openStack.length - 1] === me) onCloseRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => {
+      openStack.splice(openStack.indexOf(me), 1);
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKey);
       prevFocus?.focus?.();

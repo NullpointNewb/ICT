@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  Check,
+  CircleCheck,
   CircleHelp,
   Coffee,
   Flag,
@@ -12,12 +14,14 @@ import {
   PenLine,
   SendHorizontal,
   ShieldAlert,
+  ShieldCheck,
   Trash2,
   Users,
   type LucideIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useApp } from "@/lib/app-context";
+import { useAuth } from "@/lib/auth-context";
 import { usePersistentState } from "@/lib/store";
 import { REGION_LABELS, type DictKey, type PlaceRegion } from "@/lib/i18n";
 import type { Post, PostCategory } from "@/lib/community-store";
@@ -25,6 +29,7 @@ import { SERVICE_BY_ID } from "@/lib/services";
 import { Card, Chip, ChipRow } from "@/components/ui";
 import { MiniAppHeader } from "@/components/MiniAppHeader";
 import { Sheet } from "@/components/Sheet";
+import { ConfirmSheet } from "@/components/ConfirmSheet";
 import { useHashChange } from "@/lib/use-hash";
 
 const CATEGORIES: { id: PostCategory; key: DictKey; icon: LucideIcon; tone: string; soft: string }[] = [
@@ -46,6 +51,8 @@ export default function CommunityPage() {
   const [category, setCategory] = useState<PostCategory | "all">("all");
   const [writing, setWriting] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
+  /** 신고함에서 /community?reply=댓글id#post-글id 로 들어왔을 때 강조할 댓글 */
+  const [highlightReplyId, setHighlightReplyId] = useState<string | null>(null);
 
   const load = useCallback(() => {
     fetch("/api/posts")
@@ -56,10 +63,12 @@ export default function CommunityPage() {
 
   useEffect(load, [load]);
 
-  // 홈 추천 피드·서비스 아이콘에서 들어온 경우: #post-글id 는 그 글을 열고, #mentor 같은 분류 이름은 그 분류만 보여준다.
+  // 홈 추천 피드·서비스 아이콘·신고함에서 들어온 경우: #post-글id 는 그 글을 열고, #mentor 같은 분류 이름은 그 분류만 보여준다.
   useHashChange((hash) => {
-    if (hash.startsWith("post-")) setOpenId(hash.slice("post-".length));
-    else if (CATEGORIES.some((c) => c.id === hash)) setCategory(hash as PostCategory);
+    if (hash.startsWith("post-")) {
+      setOpenId(hash.slice("post-".length));
+      setHighlightReplyId(new URLSearchParams(window.location.search).get("reply"));
+    } else if (CATEGORIES.some((c) => c.id === hash)) setCategory(hash as PostCategory);
   });
 
   const upsert = (post: Post) =>
@@ -77,10 +86,15 @@ export default function CommunityPage() {
     (p) => (region === "all" || p.region === region) && (category === "all" || p.category === category),
   );
   const openPost = posts?.find((p) => p.id === openId) ?? null;
+  // 바로가기로 들어온 글이 이미 지워졌으면 알려 준다.
+  const missingPost = posts !== null && openId !== null && !openPost;
 
   const closePost = () => {
     setOpenId(null);
-    if (window.location.hash.startsWith("#post-")) window.history.replaceState(null, "", window.location.pathname);
+    setHighlightReplyId(null);
+    if (window.location.hash.startsWith("#post-") || window.location.search) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
   };
 
   return (
@@ -113,6 +127,15 @@ export default function CommunityPage() {
           {t("communityRule")}
         </p>
       </div>
+
+      {missingPost && (
+        <p role="status" className="mb-4 flex items-center gap-2 rounded-2xl bg-amber-50 border border-amber-100 px-4 py-3 text-sm text-amber-800">
+          <span className="flex-1">{t("postNotFound")}</span>
+          <button type="button" onClick={closePost} className="shrink-0 text-xs font-semibold underline underline-offset-2">
+            {t("close")}
+          </button>
+        </p>
+      )}
 
       <ChipRow>
         <Chip active={category === "all"} onClick={() => setCategory("all")}>
@@ -163,7 +186,7 @@ export default function CommunityPage() {
         <PenLine size={22} aria-hidden />
       </button>
 
-      <PostSheet post={openPost} onClose={closePost} onUpdate={upsert} onRemove={remove} />
+      <PostSheet post={openPost} onClose={closePost} onUpdate={upsert} onRemove={remove} highlightReplyId={highlightReplyId} />
 
       {writing && (
         <WriteSheet
@@ -245,8 +268,11 @@ function formatDate(iso: string) {
   return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
 }
 
+/** 로그인했으면 계정 닉네임(바꿀 수 없음, 서버도 이 이름으로 저장), 아니면 직접 입력한 닉네임 */
 function useNickname() {
-  return usePersistentState<string>("settle.nickname", "");
+  const { user } = useAuth();
+  const [nickname, setNickname] = usePersistentState<string>("settle.nickname", "");
+  return [user ? user.nickname : nickname, setNickname, !!user] as const;
 }
 
 // usePersistentState의 기본값은 참조가 바뀌지 않아야 하므로 모듈 상수로 둔다.
@@ -265,65 +291,174 @@ function useReported() {
 const smallBtn =
   "inline-flex items-center gap-1 h-7 rounded-full border px-2.5 text-xs font-medium disabled:opacity-60";
 
-function DeleteButton({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
+function DeleteButton({ onClick, disabled, admin }: { onClick: () => void; disabled?: boolean; admin?: boolean }) {
   const { t } = useApp();
   return (
-    <button type="button" onClick={onClick} disabled={disabled} className={`${smallBtn} border-slate-300 text-slate-600 hover:bg-slate-100`}>
-      <Trash2 size={12} aria-hidden />
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-haspopup="dialog"
+      className={`${smallBtn} ${
+        admin ? "border-red-200 bg-red-50 text-red-700 hover:bg-red-100" : "border-slate-300 text-slate-600 hover:bg-slate-100"
+      }`}
+    >
+      {admin ? <ShieldCheck size={12} aria-hidden /> : <Trash2 size={12} aria-hidden />}
       {t("deleteItem")}
     </button>
   );
 }
 
-function ReportButton({
-  postId,
-  replyId,
-  onHidden,
-  onError,
-}: {
-  postId: string;
-  replyId?: string;
-  onHidden: () => void;
-  onError: (msg: string | null) => void;
-}) {
+const REPORT_REASONS: { id: string; key: DictKey }[] = [
+  { id: "spam", key: "reasonSpam" },
+  { id: "abuse", key: "reasonAbuse" },
+  { id: "scam", key: "reasonScam" },
+  { id: "inappropriate", key: "reasonInappropriate" },
+  { id: "other", key: "reasonOther" },
+];
+
+/**
+ * 글·댓글 신고 버튼과 신고 시트 (사유 선택).
+ * 신고는 관리자 신고함에 쌓이고, 여러 사람이 신고하면 자동으로 숨겨진다. 관리자에게는 보이지 않는다.
+ */
+function ReportButton({ postId, replyId, onHidden }: { postId: string; replyId?: string; onHidden: () => void }) {
   const { t } = useApp();
+  const { user } = useAuth();
   const [reported, setReported] = useReported();
   const [reporterId, setReporterId] = usePersistentState<string>("settle.reporterId", "");
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("spam");
+  const [detail, setDetail] = useState("");
   const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<DictKey | null>(null);
+  const [hidden, setHidden] = useState(false);
   const id = replyId ?? postId;
   const done = reported.includes(id);
 
-  async function report() {
-    if (done || !window.confirm(t("reportConfirm"))) return;
+  if (user?.isAdmin) return null;
+
+  function start() {
+    setReason("spam");
+    setDetail("");
+    setResult(null);
+    setHidden(false);
+    setOpen(true);
+  }
+
+  function close() {
+    setOpen(false);
+    // 신고가 쌓여 숨겨졌으면 시트를 닫을 때 화면에서도 뺀다.
+    if (hidden) onHidden();
+  }
+
+  async function submit() {
     let rid = reporterId;
     if (!rid) {
       rid = crypto.randomUUID();
       setReporterId(rid);
     }
     setBusy(true);
-    onError(null);
     try {
-      const res = await fetch("/api/posts", {
+      const res = await fetch("/api/reports", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "report", postId, replyId, reporterId: rid }),
+        body: JSON.stringify({ postId, replyId, reason, detail, reporterId: rid }),
       });
-      if (!res.ok) throw new Error();
-      const data = (await res.json()) as { hidden: boolean };
-      setReported((prev) => [...prev, id].slice(-500));
-      if (data.hidden) onHidden();
+      if (res.ok || res.status === 409) setReported((prev) => [...prev.filter((x) => x !== id), id].slice(-500));
+      if (res.ok) {
+        const data = (await res.json()) as { hidden?: boolean };
+        setHidden(!!data.hidden);
+        setResult("reportDone");
+      } else {
+        setResult(res.status === 409 ? "reportDuplicate" : res.status === 429 ? "errTooManyAttempts" : "reportFailed");
+      }
     } catch {
-      onError(t("reportFailed"));
+      setResult("reportFailed");
     } finally {
       setBusy(false);
     }
   }
 
+  const label = t(replyId ? "reportReply" : "reportPost");
+  const finished = result === "reportDone" || result === "reportDuplicate";
+
   return (
-    <button type="button" onClick={report} disabled={busy || done} className={`${smallBtn} border-red-200 text-red-600 hover:bg-red-50`}>
-      <Flag size={12} aria-hidden />
-      {done ? t("reported") : t("reportItem")}
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={start}
+        disabled={done}
+        aria-haspopup="dialog"
+        className={`${smallBtn} border-red-200 text-red-600 hover:bg-red-50`}
+      >
+        <Flag size={12} aria-hidden />
+        {done ? t("reported") : t("reportItem")}
+      </button>
+      <Sheet
+        open={open}
+        onClose={close}
+        title={label}
+        closeLabel={t("close")}
+        footer={
+          finished ? undefined : (
+            <button
+              type="button"
+              onClick={submit}
+              disabled={busy}
+              className="w-full h-12 rounded-2xl bg-red-600 text-white font-semibold hover:bg-red-700 disabled:opacity-50"
+            >
+              {t("reportSubmit")}
+            </button>
+          )
+        }
+      >
+        {finished && result ? (
+          <div role="status" className="py-6 text-center">
+            <span className="mx-auto w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <CircleCheck size={26} aria-hidden />
+            </span>
+            <p className="mt-3 text-slate-700">{t(result)}</p>
+          </div>
+        ) : (
+          <div className="grid gap-5">
+            <fieldset>
+              <legend className="text-sm font-semibold text-slate-500 mb-2">{t("reportReason")}</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {REPORT_REASONS.map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => setReason(r.id)}
+                    aria-pressed={reason === r.id}
+                    className={`relative flex items-center justify-center min-h-12 rounded-2xl border px-3 py-2.5 text-[15px] text-center transition-colors ${
+                      reason === r.id ? "border-brand-500 bg-brand-50 text-brand-700 font-semibold" : "border-slate-200 bg-white hover:border-brand-200"
+                    }`}
+                  >
+                    {reason === r.id && <Check size={16} className="absolute top-2 right-2 text-brand-600" aria-hidden />}
+                    {t(r.key)}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <label className="grid gap-1 text-sm font-medium text-slate-700">
+              {t("reportDetail")}
+              <textarea
+                rows={3}
+                maxLength={500}
+                value={detail}
+                onChange={(e) => setDetail(e.target.value)}
+                className={`${inputClass} w-full`}
+              />
+            </label>
+            {result && (
+              <p role="alert" className="text-sm text-red-600">
+                {t(result)}
+              </p>
+            )}
+          </div>
+        )}
+      </Sheet>
+    </>
   );
 }
 
@@ -336,18 +471,35 @@ function PostSheet({
   onClose,
   onUpdate,
   onRemove,
+  highlightReplyId,
 }: {
   post: Post | null;
   onClose: () => void;
   onUpdate: (p: Post) => void;
   onRemove: (postId: string) => void;
+  /** 신고함에서 댓글을 짚어 들어왔을 때 강조할 댓글 */
+  highlightReplyId: string | null;
 }) {
   const { t, tr } = useApp();
-  const [nickname, setNickname] = useNickname();
+  const { user } = useAuth();
+  const isAdmin = !!user?.isAdmin;
+  const [nickname, setNickname, loggedIn] = useNickname();
   const [tokens, setTokens] = useOwnerTokens();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** 삭제 확인 시트: 글이면 replyId 없음 */
+  const [confirmDelete, setConfirmDelete] = useState<{ replyId?: string } | null>(null);
+
+  // 강조할 댓글이 있으면 그 위치로 스크롤한다.
+  useEffect(() => {
+    if (!post || !highlightReplyId) return;
+    const id = window.setTimeout(
+      () => document.getElementById(`reply-${highlightReplyId}`)?.scrollIntoView({ behavior: "smooth", block: "center" }),
+      250,
+    );
+    return () => window.clearTimeout(id);
+  }, [post, highlightReplyId]);
 
   const forgetToken = (id: string) =>
     setTokens((prev) => {
@@ -356,11 +508,14 @@ function PostSheet({
       return next;
     });
 
+  /** 관리자이거나 이 브라우저에서 쓴 글·댓글이면 지울 수 있다. */
+  const canDelete = (id: string) => isAdmin || !!tokens[id];
+
   async function remove(replyId?: string) {
     if (!post) return;
     const id = replyId ?? post.id;
     const token = tokens[id];
-    if (!token || !window.confirm(t(replyId ? "deleteReplyConfirm" : "deletePostConfirm"))) return;
+    if (!isAdmin && !token) return;
     setBusy(true);
     setError(null);
     try {
@@ -385,6 +540,7 @@ function PostSheet({
       setError(t("deleteFailed"));
     } finally {
       setBusy(false);
+      setConfirmDelete(null);
     }
   }
 
@@ -433,10 +589,12 @@ function PostSheet({
             <input
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
+              readOnly={loggedIn}
+              title={loggedIn ? t("postingAs") : undefined}
               placeholder={t("nickname")}
-              aria-label={t("nickname")}
+              aria-label={loggedIn ? `${t("postingAs")}: ${nickname}` : t("nickname")}
               maxLength={30}
-              className={`${inputClass} w-28 shrink-0`}
+              className={`${inputClass} w-28 shrink-0 read-only:bg-slate-50 read-only:text-slate-600`}
             />
             <input
               value={text}
@@ -461,6 +619,12 @@ function PostSheet({
     >
       {post && cat && CatIcon && (
         <article>
+          {isAdmin && (
+            <p className="mb-3 flex items-center gap-1.5 rounded-xl bg-red-50 border border-red-100 px-3 py-2 text-xs font-semibold text-red-700">
+              <ShieldCheck size={14} aria-hidden />
+              {t("adminTools")}
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium ${cat.tone}`}>
               <CatIcon size={12} aria-hidden />
@@ -482,8 +646,10 @@ function PostSheet({
           </div>
           <p className="mt-4 whitespace-pre-line text-slate-800 leading-relaxed">{post.body}</p>
           <div className="mt-3 flex justify-end gap-1.5">
-            {tokens[post.id] && <DeleteButton onClick={() => remove()} disabled={busy} />}
-            <ReportButton postId={post.id} onHidden={() => onRemove(post.id)} onError={setError} />
+            {canDelete(post.id) && (
+              <DeleteButton onClick={() => setConfirmDelete({})} disabled={busy} admin={isAdmin && !tokens[post.id]} />
+            )}
+            <ReportButton postId={post.id} onHidden={() => onRemove(post.id)} />
           </div>
 
           <h4 className="mt-6 mb-2 text-sm font-bold text-slate-500 inline-flex items-center gap-1">
@@ -495,20 +661,29 @@ function PostSheet({
           ) : (
             <ul className="space-y-2">
               {post.replies.map((r) => (
-                <li key={r.id} className="flex gap-2.5">
+                <li key={r.id} id={`reply-${r.id}`} className="flex gap-2.5 scroll-mt-24">
                   <Avatar name={r.author} size="md" />
-                  <div className="flex-1 min-w-0 rounded-2xl rounded-tl-md bg-slate-50 px-3 py-2">
+                  <div
+                    className={`flex-1 min-w-0 rounded-2xl rounded-tl-md px-3 py-2 ${
+                      highlightReplyId === r.id ? "bg-amber-50 ring-2 ring-amber-200" : "bg-slate-50"
+                    }`}
+                  >
                     <p className="text-xs text-slate-500">
                       <span className="font-semibold text-slate-700">{r.author}</span> · {formatDate(r.createdAt)}
                     </p>
                     <p className="text-sm whitespace-pre-line mt-0.5">{r.body}</p>
                     <div className="mt-1.5 flex justify-end gap-1">
-                      {tokens[r.id] && <DeleteButton onClick={() => remove(r.id)} disabled={busy} />}
+                      {canDelete(r.id) && (
+                        <DeleteButton
+                          onClick={() => setConfirmDelete({ replyId: r.id })}
+                          disabled={busy}
+                          admin={isAdmin && !tokens[r.id]}
+                        />
+                      )}
                       <ReportButton
                         postId={post.id}
                         replyId={r.id}
                         onHidden={() => onUpdate({ ...post, replies: post.replies.filter((x) => x.id !== r.id) })}
-                        onError={setError}
                       />
                     </div>
                   </div>
@@ -518,6 +693,16 @@ function PostSheet({
           )}
         </article>
       )}
+
+      <ConfirmSheet
+        open={!!confirmDelete}
+        title={t(confirmDelete?.replyId ? "deleteReply" : "deletePost")}
+        message={t(confirmDelete?.replyId ? "confirmDeleteReply" : "confirmDeletePost")}
+        confirmLabel={t("deleteItem")}
+        busy={busy}
+        onConfirm={() => void remove(confirmDelete?.replyId)}
+        onClose={() => setConfirmDelete(null)}
+      />
     </Sheet>
   );
 }
@@ -525,7 +710,7 @@ function PostSheet({
 /** 글쓰기 시트 */
 function WriteSheet({ onDone, onCancel }: { onDone: (p: Post) => void; onCancel: () => void }) {
   const { t, tr, region } = useApp();
-  const [nickname, setNickname] = useNickname();
+  const [nickname, setNickname, loggedIn] = useNickname();
   const [, setTokens] = useOwnerTokens();
   const [country, setCountry] = usePersistentState<string>("settle.country", "");
   const [postRegion, setPostRegion] = useState<PlaceRegion>(region === "all" ? "busan" : region);
@@ -607,8 +792,14 @@ function WriteSheet({ onDone, onCancel }: { onDone: (p: Post) => void; onCancel:
         </label>
         <div className="grid gap-3 grid-cols-2">
           <label className="grid gap-1 text-sm font-medium text-slate-700">
-            {t("nickname")} *
-            <input className={`${inputClass} w-full`} value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={30} />
+            {loggedIn ? t("postingAs") : `${t("nickname")} *`}
+            <input
+              className={`${inputClass} w-full read-only:bg-slate-50 read-only:text-slate-600`}
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value)}
+              readOnly={loggedIn}
+              maxLength={30}
+            />
           </label>
           <label className="grid gap-1 text-sm font-medium text-slate-700">
             {t("region")}
