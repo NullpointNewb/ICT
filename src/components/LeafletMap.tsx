@@ -11,6 +11,9 @@ import { CircleMarker, MapContainer, Marker, Popup, TileLayer, useMap } from "re
 import { PLACE_PHOTOS, roadviewUrl } from "@/data/place-photos";
 import { PLACE_CATEGORIES, type Place, type PlaceCategory } from "@/data/places";
 import { useApp } from "@/lib/app-context";
+import { useRemountKey } from "@/lib/use-remount-key";
+import type { Region } from "@/lib/i18n";
+import { DONGNAM_BOUNDS, DONGNAM_MAX_BOUNDS, DongnamFrame, regionBounds } from "./DongnamFrame";
 import { MapAppLinks } from "./MapAppLinks";
 import { PLACE_GLYPH } from "./place-glyph";
 
@@ -22,8 +25,9 @@ export type SearchedPin = { id: string; name: string; address: string; lat: numb
  * - focus가 있으면(장소 선택·검색·내 위치) 그곳으로 날아간다.
  * - 없으면 지금 보이는 장소들이 화면에 꽉 차게 맞춘다. 동남권 전체를 멀리서 보여주는 대신
  *   고른 분류·지역의 장소만 크게 보이게 하기 위해서다.
+ * - 보이는 장소가 없으면 고른 시·도(또는 동남권 전체)가 화면에 꼭 맞게 보이게 한다.
  */
-function MapCamera({ focus, places }: { focus: View | null; places: Place[] }) {
+function MapCamera({ focus, places, region }: { focus: View | null; places: Place[]; region: Region }) {
   const map = useMap();
   const placeKey = places.map((p) => p.id).join(",");
   useEffect(() => {
@@ -31,7 +35,10 @@ function MapCamera({ focus, places }: { focus: View | null; places: Place[] }) {
       map.flyTo([focus.lat, focus.lng], focus.zoom, { duration: 0.6 });
       return;
     }
-    if (places.length === 0) return;
+    if (places.length === 0) {
+      map.flyToBounds(regionBounds(region), { padding: [12, 12], duration: 0.6 });
+      return;
+    }
     if (places.length === 1) {
       map.flyTo([places[0].lat, places[0].lng], 15, { duration: 0.6 });
       return;
@@ -40,7 +47,7 @@ function MapCamera({ focus, places }: { focus: View | null; places: Place[] }) {
     map.flyToBounds(bounds, { padding: [36, 36], maxZoom: 14, duration: 0.6 });
     // places는 placeKey로 비교한다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, focus?.lat, focus?.lng, focus?.zoom, placeKey]);
+  }, [map, focus?.lat, focus?.lng, focus?.zoom, placeKey, region]);
   return null;
 }
 
@@ -186,7 +193,7 @@ function SearchedMarker({ pin }: { pin: SearchedPin }) {
 
 export default function LeafletMap({
   places,
-  start,
+  region,
   focus,
   selectedId,
   onSelect,
@@ -194,8 +201,8 @@ export default function LeafletMap({
   searched,
 }: {
   places: Place[];
-  /** 처음 지도를 그릴 때의 위치 */
-  start: View;
+  /** 고른 시·도. 보이는 장소가 없을 때 이 지역이 화면에 맞게 보인다. */
+  region: Region;
   /** 지금 가까이 볼 곳. 없으면 places 전체가 보이게 맞춘다. */
   focus: View | null;
   selectedId: string | null;
@@ -203,13 +210,41 @@ export default function LeafletMap({
   me: { lat: number; lng: number } | null;
   searched: SearchedPin | null;
 }) {
+  // 다른 페이지에 다녀오면 지도를 새로 만든다 (use-remount-key.ts 참고).
+  const mapKey = useRemountKey();
+
   return (
-    <MapContainer center={[start.lat, start.lng]} zoom={start.zoom} scrollWheelZoom className="h-full w-full">
+    <MapContainer
+      key={mapKey}
+      bounds={DONGNAM_BOUNDS}
+      boundsOptions={{ padding: [4, 4] }}
+      maxBounds={DONGNAM_MAX_BOUNDS}
+      maxBoundsViscosity={1}
+      zoomSnap={0.25}
+      scrollWheelZoom
+      className="h-full w-full dongnam-map"
+    >
+      {/* 넓게 볼 때: 지명·도로가 거의 없는 밝은 회색 지도 (Esri Light Gray Base, API 키 불필요).
+          한국은 13단계까지만 있어서, 더 확대하면 아래 OpenStreetMap 이 그 위를 덮는다.
+          두 지도 모두 동남권 밖 타일은 아예 불러오지 않는다. */}
       <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        attribution='Tiles &copy; <a href="https://www.esri.com" target="_blank" rel="noopener noreferrer">Esri</a> — Esri, HERE, Garmin'
+        url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+        maxNativeZoom={13}
+        maxZoom={19}
+        bounds={DONGNAM_MAX_BOUNDS}
       />
-      <MapCamera focus={focus} places={places} />
+      {/* 길 찾을 만큼 확대했을 때: 도로·건물이 자세한 지도 (색을 조금 빼서 차분하게) */}
+      <TileLayer
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors · 행정경계 © 통계청'
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        minZoom={14}
+        maxZoom={19}
+        bounds={DONGNAM_MAX_BOUNDS}
+        className="dongnam-detail-tiles"
+      />
+      <DongnamFrame />
+      <MapCamera focus={focus} places={places} region={region} />
       {me && (
         <CircleMarker
           center={[me.lat, me.lng]}

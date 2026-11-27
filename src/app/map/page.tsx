@@ -4,7 +4,7 @@ import { Camera, ChevronDown, Database, Info, Landmark, LocateFixed, Map as MapI
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DATA_CHECKED_AT, PLACES, PLACE_CATEGORIES, REGION_CENTERS, type Place, type PlaceCategory } from "@/data/places";
+import { DATA_CHECKED_AT, PLACES, PLACE_CATEGORIES, type Place, type PlaceCategory } from "@/data/places";
 import { useApp } from "@/lib/app-context";
 import { Card, ExternalLink, Skeleton } from "@/components/ui";
 import { PLACE_PHOTOS, roadviewUrl } from "@/data/place-photos";
@@ -233,7 +233,7 @@ export default function MapPage() {
           >
             <LeafletMap
               places={places}
-              start={REGION_CENTERS[region]}
+              region={region}
               focus={focus}
               selectedId={selectedPlace?.id ?? null}
               onSelect={select}

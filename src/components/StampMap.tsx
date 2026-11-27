@@ -6,6 +6,7 @@ import { useEffect, useMemo } from "react";
 import { CircleMarker, MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from "react-leaflet";
 import { REGION_COLORS, STAMP_SPOTS, type StampSpot } from "@/data/stamps";
 import { useApp } from "@/lib/app-context";
+import { useRemountKey } from "@/lib/use-remount-key";
 import type { LatLng, StampMap as Stamps } from "@/lib/stamp-progress";
 
 type View = { lat: number; lng: number; zoom: number };
@@ -68,9 +69,11 @@ export default function StampMap({
     }
     return segs;
   }, [stamps]);
+  // 다른 페이지에 다녀오면 지도를 새로 만든다 (use-remount-key.ts 참고).
+  const mapKey = useRemountKey();
 
   return (
-    <MapContainer center={[view.lat, view.lng]} zoom={view.zoom} scrollWheelZoom className="h-full w-full">
+    <MapContainer key={mapKey} center={[view.lat, view.lng]} zoom={view.zoom} scrollWheelZoom className="h-full w-full">
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

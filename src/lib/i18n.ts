@@ -241,10 +241,10 @@ const dict = {
   sources: { ko: "출처", en: "Sources", zh: "来源", vi: "Nguồn" },
   checkedOn: { ko: "확인일", en: "Checked on", zh: "确认日期", vi: "Ngày kiểm tra" },
   sourceTiles: {
-    ko: "지도 화면: © OpenStreetMap 기여자 (ODbL 라이선스)",
-    en: "Map tiles: © OpenStreetMap contributors (ODbL)",
-    zh: "地图画面：© OpenStreetMap 贡献者（ODbL许可）",
-    vi: "Bản đồ nền: © Người đóng góp OpenStreetMap (ODbL)",
+    ko: "지도 화면: © Esri, HERE, Garmin, © OpenStreetMap 기여자 · 행정경계: 통계청",
+    en: "Map tiles: © Esri, HERE, Garmin, © OpenStreetMap contributors · Boundaries: Statistics Korea",
+    zh: "地图画面：© Esri, HERE, Garmin, © OpenStreetMap 贡献者 · 行政边界：韩国统计厅",
+    vi: "Bản đồ nền: © Esri, HERE, Garmin, © Người đóng góp OpenStreetMap · Ranh giới: Cục Thống kê Hàn Quốc",
   },
   sourceCoords: {
     ko: "좌표: OpenStreetMap Nominatim 검색 결과",
