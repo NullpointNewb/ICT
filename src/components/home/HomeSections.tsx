@@ -8,7 +8,7 @@ import { useApp } from "@/lib/app-context";
 import { useChecklistProgress } from "@/lib/checklist-progress";
 import { useFavorites } from "@/lib/favorites";
 import type { DictKey } from "@/lib/i18n";
-import { SERVICES, type Service } from "@/lib/services";
+import { CATEGORY_TONE, SERVICE_BY_ID, SERVICES, type Service } from "@/lib/services";
 import { useAutoplay } from "@/lib/use-autoplay";
 import { AllServicesTile, ServiceTile } from "@/components/ServiceTile";
 import { CarouselControls, useSnapCarousel } from "./carousel";
@@ -154,14 +154,13 @@ export function NoticeTicker() {
   );
 }
 
-type Banner = { href: string; title: DictKey; sub: DictKey; art: string; bg: string; accent: string };
+type Banner = { href: string; title: DictKey; sub: DictKey; service: Service };
 
-/** 기능 소개 배너. 연한 단색 바탕 + 3D 그림 (Microsoft Fluent Emoji · MIT) */
+/** 기능 소개 배너. 서비스 아이콘과 같은 Phosphor 아이콘 + 분류 색 */
 const BANNERS: Banner[] = [
-  { href: "/jobs-housing#lease-check", title: "bannerHousingTitle", sub: "housingCheckTitle", art: "/art/banner-housing.png", bg: "bg-[#fdeee9]", accent: "text-[#c2410c]" },
-  { href: "/events#programs", title: "bannerKiipTitle", sub: "bannerKiipSub", art: "/art/programs.png", bg: "bg-[#e9effd]", accent: "text-[#3446b3]" },
-  { href: "/help#wages", title: "bannerWageTitle", sub: "bannerWageSub", art: "/art/banner-wage.png", bg: "bg-[#fdf5de]", accent: "text-[#9a6700]" },
-  { href: "/chat", title: "bannerAiTitle", sub: "bannerAiSub", art: "/art/chat.png", bg: "bg-[#efeafc]", accent: "text-[#6d3fd1]" },
+  { href: "/jobs-housing#lease-check", title: "bannerHousingTitle", sub: "housingCheckTitle", service: SERVICE_BY_ID.lease },
+  { href: "/events#programs", title: "bannerKiipTitle", sub: "bannerKiipSub", service: SERVICE_BY_ID.programs },
+  { href: "/help#wages", title: "bannerWageTitle", sub: "bannerWageSub", service: SERVICE_BY_ID.wages },
 ];
 
 /** 기능 소개 배너. 저절로 넘어가고, 마우스로 끌거나 화살표·점을 눌러 넘길 수 있다. */
@@ -180,20 +179,29 @@ export function BannerCarousel() {
         {...car.scrollerProps}
         className="no-scrollbar flex gap-3 overflow-x-auto snap-x snap-mandatory -mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0 sm:scroll-px-0 select-none cursor-grab active:cursor-grabbing"
       >
-        {BANNERS.map((b) => (
+        {BANNERS.map((b) => {
+          const tone = CATEGORY_TONE[b.service.category];
+          const Glyph = b.service.glyph;
+          return (
           <Link
             key={b.href}
             href={b.href}
             draggable={false}
-            className={`snap-start shrink-0 w-[86%] sm:w-[calc(50%-0.375rem)] h-[120px] rounded-2xl ${b.bg} pl-5 pr-2 flex items-center gap-2 hover:brightness-[0.98]`}
+            className={`snap-start shrink-0 w-[86%] sm:w-[calc(50%-0.375rem)] h-[120px] rounded-2xl pl-5 pr-4 flex items-center gap-3 hover:brightness-[0.98]`}
+            style={{ background: tone.bg }}
           >
             <span className="flex-1 min-w-0">
-              <span className={`block text-[13px] font-semibold ${b.accent}`}>{t(b.sub)}</span>
+              <span className="block text-[13px] font-semibold" style={{ color: tone.fg }}>
+                {t(b.sub)}
+              </span>
               <span className="block mt-1 text-[17px] font-bold leading-snug text-ink line-clamp-2 ko-keep">{t(b.title)}</span>
             </span>
-            <Image src={b.art} alt="" width={192} height={192} draggable={false} className="w-[88px] h-[88px] shrink-0 object-contain" />
+            <span className="w-[76px] h-[76px] shrink-0 rounded-[22px] bg-white/70 flex items-center justify-center" style={{ color: tone.fg }} aria-hidden>
+              <Glyph size={44} weight="duotone" />
+            </span>
           </Link>
-        ))}
+          );
+        })}
       </div>
       <div className="mt-1.5">
         <CarouselControls

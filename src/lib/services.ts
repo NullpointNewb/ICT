@@ -1,6 +1,5 @@
 import {
   BookOpen,
-  Bot,
   Briefcase,
   Building2,
   FileCheck2,
@@ -22,6 +21,29 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
+import {
+  ListChecks as PhListChecks,
+  IdentificationCard as PhIdentificationCard,
+  Globe as PhGlobe,
+  Headset as PhHeadset,
+  MapTrifold as PhMapTrifold,
+  Stamp as PhStamp,
+  BookOpenText as PhBookOpenText,
+  Train as PhTrain,
+  Recycle as PhRecycle,
+  Translate as PhTranslate,
+  Briefcase as PhBriefcase,
+  HouseLine as PhHouseLine,
+  SealCheck as PhSealCheck,
+  UsersThree as PhUsersThree,
+  HandHeart as PhHandHeart,
+  GraduationCap as PhGraduationCap,
+  Confetti as PhConfetti,
+  Siren as PhSiren,
+  Scales as PhScales,
+  Coins as PhCoins,
+} from "@phosphor-icons/react/dist/ssr";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { L } from "./i18n";
 
 /**
@@ -41,8 +63,8 @@ export type Service = {
   category: ServiceCategory;
   /** 앱 밖 공식 사이트·전화로 연결 */
   external?: boolean;
-  /** 아이콘 그림 (public/art, Microsoft Fluent Emoji 3D · MIT) */
-  art?: string;
+  /** 서비스 아이콘 (Phosphor Icons · MIT, phosphoricons.com) */
+  glyph: PhosphorIcon;
 };
 
 export const SERVICE_CATEGORIES: { id: ServiceCategory; label: L }[] = [
@@ -60,6 +82,7 @@ export const SERVICES: Service[] = [
     label: { ko: "체크리스트", en: "Checklist", zh: "定居清单", vi: "Việc cần làm" },
     href: "/checklist",
     icon: ListChecks,
+    glyph: PhListChecks,
     color: "from-emerald-400 to-emerald-600",
     category: "admin",
   },
@@ -68,6 +91,7 @@ export const SERVICES: Service[] = [
     label: { ko: "외국인등록", en: "ARC", zh: "外国人登录", vi: "Đăng ký ARC" },
     href: "/checklist#arc",
     icon: IdCard,
+    glyph: PhIdentificationCard,
     color: "from-indigo-400 to-indigo-600",
     category: "admin",
   },
@@ -76,6 +100,7 @@ export const SERVICES: Service[] = [
     label: { ko: "하이코리아", en: "HiKorea", zh: "HiKorea", vi: "HiKorea" },
     href: "https://www.hikorea.go.kr",
     icon: Globe,
+    glyph: PhGlobe,
     color: "from-blue-400 to-blue-600",
     category: "admin",
     external: true,
@@ -85,6 +110,7 @@ export const SERVICES: Service[] = [
     label: { ko: "1345 상담", en: "1345 Hotline", zh: "1345热线", vi: "Tổng đài 1345" },
     href: "tel:1345",
     icon: Headset,
+    glyph: PhHeadset,
     color: "from-cyan-400 to-cyan-600",
     category: "admin",
     external: true,
@@ -96,6 +122,7 @@ export const SERVICES: Service[] = [
     label: { ko: "생활 지도", en: "Map", zh: "生活地图", vi: "Bản đồ" },
     href: "/map",
     icon: Map,
+    glyph: PhMapTrifold,
     color: "from-sky-400 to-sky-600",
     category: "life",
   },
@@ -104,6 +131,7 @@ export const SERVICES: Service[] = [
     label: { ko: "스탬프 투어", en: "Stamp Tour", zh: "集章之旅", vi: "Đóng dấu" },
     href: "/stamp",
     icon: Stamp,
+    glyph: PhStamp,
     color: "from-cyan-400 to-teal-600",
     category: "life",
   },
@@ -112,6 +140,7 @@ export const SERVICES: Service[] = [
     label: { ko: "생활 가이드", en: "Living guide", zh: "生活指南", vi: "Hướng dẫn" },
     href: "/guide",
     icon: BookOpen,
+    glyph: PhBookOpenText,
     color: "from-teal-400 to-teal-600",
     category: "life",
   },
@@ -120,6 +149,7 @@ export const SERVICES: Service[] = [
     label: { ko: "교통", en: "Transport", zh: "交通", vi: "Giao thông" },
     href: "/guide#transport",
     icon: TrainFront,
+    glyph: PhTrain,
     color: "from-cyan-500 to-blue-600",
     category: "life",
   },
@@ -128,6 +158,7 @@ export const SERVICES: Service[] = [
     label: { ko: "분리배출", en: "Recycling", zh: "垃圾分类", vi: "Phân loại rác" },
     href: "/guide#trash",
     icon: Recycle,
+    glyph: PhRecycle,
     color: "from-lime-500 to-green-600",
     category: "life",
   },
@@ -136,6 +167,7 @@ export const SERVICES: Service[] = [
     label: { ko: "생활 한국어", en: "Korean", zh: "生活韩语", vi: "Tiếng Hàn" },
     href: "/guide#korean",
     icon: Languages,
+    glyph: PhTranslate,
     color: "from-violet-400 to-violet-600",
     category: "life",
   },
@@ -146,6 +178,7 @@ export const SERVICES: Service[] = [
     label: { ko: "일자리", en: "Jobs", zh: "工作", vi: "Việc làm" },
     href: "/jobs-housing#jobs",
     icon: Briefcase,
+    glyph: PhBriefcase,
     color: "from-amber-400 to-amber-600",
     category: "work",
   },
@@ -154,6 +187,7 @@ export const SERVICES: Service[] = [
     label: { ko: "집 구하기", en: "Housing", zh: "找房", vi: "Tìm nhà" },
     href: "/jobs-housing#housing",
     icon: Building2,
+    glyph: PhHouseLine,
     color: "from-orange-400 to-orange-600",
     category: "work",
   },
@@ -162,24 +196,18 @@ export const SERVICES: Service[] = [
     label: { ko: "계약 체크", en: "Lease check", zh: "签约检查", vi: "Kiểm tra HĐ" },
     href: "/jobs-housing#lease-check",
     icon: FileCheck2,
+    glyph: PhSealCheck,
     color: "from-rose-400 to-rose-600",
     category: "work",
   },
 
   // 소통·배움
   {
-    id: "chat",
-    label: { ko: "AI 상담", en: "AI Help", zh: "AI咨询", vi: "Hỏi AI" },
-    href: "/chat",
-    icon: Bot,
-    color: "from-violet-500 to-fuchsia-500",
-    category: "connect",
-  },
-  {
     id: "community",
     label: { ko: "커뮤니티", en: "Community", zh: "社区", vi: "Cộng đồng" },
     href: "/community",
     icon: Users,
+    glyph: PhUsersThree,
     color: "from-pink-400 to-pink-600",
     category: "connect",
   },
@@ -188,6 +216,7 @@ export const SERVICES: Service[] = [
     label: { ko: "멘토 찾기", en: "Mentors", zh: "找导师", vi: "Cố vấn" },
     href: "/community#mentor",
     icon: HandHeart,
+    glyph: PhHandHeart,
     color: "from-emerald-500 to-teal-600",
     category: "connect",
   },
@@ -196,6 +225,7 @@ export const SERVICES: Service[] = [
     label: { ko: "교육 프로그램", en: "Classes", zh: "教育项目", vi: "Lớp học" },
     href: "/events#programs",
     icon: GraduationCap,
+    glyph: PhGraduationCap,
     color: "from-orange-400 to-red-500",
     category: "connect",
   },
@@ -204,6 +234,7 @@ export const SERVICES: Service[] = [
     label: { ko: "지역 축제", en: "Festivals", zh: "地方庆典", vi: "Lễ hội" },
     href: "/events#festivals",
     icon: PartyPopper,
+    glyph: PhConfetti,
     color: "from-fuchsia-400 to-purple-600",
     category: "connect",
   },
@@ -214,6 +245,7 @@ export const SERVICES: Service[] = [
     label: { ko: "긴급·법률", en: "Emergency & Legal", zh: "紧急·法律", vi: "Khẩn cấp & Pháp lý" },
     href: "/help",
     icon: Siren,
+    glyph: PhSiren,
     color: "from-red-400 to-red-600",
     category: "safety",
   },
@@ -222,6 +254,7 @@ export const SERVICES: Service[] = [
     label: { ko: "법률 도움", en: "Legal help", zh: "法律帮助", vi: "Pháp lý" },
     href: "/help#legal",
     icon: Scale,
+    glyph: PhScales,
     color: "from-slate-500 to-slate-700",
     category: "safety",
   },
@@ -230,13 +263,23 @@ export const SERVICES: Service[] = [
     label: { ko: "임금 체불", en: "Unpaid wages", zh: "拖欠工资", vi: "Nợ lương" },
     href: "/help#wages",
     icon: HandCoins,
+    glyph: PhCoins,
     color: "from-yellow-500 to-orange-600",
     category: "safety",
   },
 ];
 
-// 서비스 id와 같은 이름의 그림을 public/art에 둔다.
-for (const s of SERVICES) s.art = `/art/${s.id}.png`;
+/**
+ * 아이콘 타일 색. 서비스마다 다른 무지개색 대신 분류별로 한 가지 차분한 색만 쓴다.
+ * bg: 타일 바탕, fg: 아이콘 선 색
+ */
+export const CATEGORY_TONE: Record<ServiceCategory, { bg: string; fg: string }> = {
+  admin: { bg: "#e7edf6", fg: "#2c4a7c" },
+  life: { bg: "#e2f0ec", fg: "#1d6a5a" },
+  work: { bg: "#f5ecdf", fg: "#87571c" },
+  connect: { bg: "#f3e7ed", fg: "#86395e" },
+  safety: { bg: "#f8e6e2", fg: "#b0392a" },
+};
 
 export const MAX_FAVORITES = 9;
 
@@ -244,7 +287,7 @@ export const MAX_FAVORITES = 9;
  * 처음 쓰는 사람의 '내 서비스' (홈 아이콘 그리드).
  * 홈 상단 큰 바로가기(체크리스트·생활 지도·일자리·주거·긴급·법률)와 겹치지 않게 고른다.
  */
-export const DEFAULT_FAVORITES = ["chat", "arc", "community", "transport", "trash", "korean", "programs", "mentor", "call1345"];
+export const DEFAULT_FAVORITES = ["arc", "hikorea", "community", "transport", "trash", "korean", "programs", "mentor", "call1345"];
 
 export const SERVICE_BY_ID: Record<string, Service> = Object.fromEntries(SERVICES.map((s) => [s.id, s]));
 
@@ -254,7 +297,7 @@ export function serviceForPath(pathname: string): Service | undefined {
 }
 
 /** 하단 탭에 있는 최상위 화면. 이 화면들은 뒤로가기 대신 일반 상단바를 쓴다. */
-export const TAB_ROOTS = ["/", "/services", "/chat", "/community", "/me"];
+export const TAB_ROOTS = ["/", "/services", "/community", "/me"];
 
 export function isTabRoot(pathname: string) {
   return TAB_ROOTS.includes(pathname);

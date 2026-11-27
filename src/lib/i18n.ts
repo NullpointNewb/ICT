@@ -279,6 +279,16 @@ const dict = {
     vi: "Không lấy được vị trí. Hãy kiểm tra quyền vị trí của trình duyệt.",
   },
   places: { ko: "곳", en: "places", zh: "处", vi: "địa điểm" },
+  mapWhatFind: { ko: "어디를 찾으세요?", en: "What are you looking for?", zh: "您要找哪里？", vi: "Bạn đang tìm gì?" },
+  streetView: { ko: "거리뷰로 건물 보기", en: "See the building (Street View)", zh: "街景查看建筑", vi: "Xem tòa nhà (Street View)" },
+  noPhotoYet: { ko: "공개된 건물 사진이 없어요", en: "No public photo yet", zh: "暂无公开照片", vi: "Chưa có ảnh công khai" },
+  photoBy: { ko: "사진", en: "Photo", zh: "照片", vi: "Ảnh" },
+  sourcePhotos: {
+    ko: "건물 사진: Wikimedia Commons 자유 라이선스 사진 (사진마다 저작자·라이선스 표시)",
+    en: "Building photos: freely licensed images from Wikimedia Commons (author & license on each photo)",
+    zh: "建筑照片：Wikimedia Commons 自由许可图片（每张照片标注作者·许可）",
+    vi: "Ảnh tòa nhà: ảnh giấy phép tự do từ Wikimedia Commons (ghi tác giả & giấy phép trên từng ảnh)",
+  },
 
   // 체크리스트
   phaseArrival: { ko: "도착 후 바로", en: "Right after arrival", zh: "抵达后立即", vi: "Ngay khi đến" },

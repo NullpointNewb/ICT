@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Bot,
   ChevronRight,
   Globe,
   Headset,
@@ -22,7 +21,6 @@ import { useApp } from "@/lib/app-context";
 import { useChecklistProgress } from "@/lib/checklist-progress";
 import { useFavorites } from "@/lib/favorites";
 import { LANG_LABELS, REGION_LABELS, USER_TYPE_LABELS } from "@/lib/i18n";
-import { useAccountState } from "@/lib/progress-context";
 import { usePersistentState } from "@/lib/store";
 import { openPanel } from "@/lib/ui-store";
 import { AVATAR } from "@/components/avatar";
@@ -30,19 +28,13 @@ import { AccountCard } from "@/components/AccountButton";
 import { Sheet } from "@/components/Sheet";
 import { ProgressBar } from "@/components/UserTypePicker";
 
-type Msg = { role: "user" | "assistant"; content: string };
-const NO_MESSAGES: Msg[] = [];
-
 /** 나 (위챗의 '我' / 알리페이의 '我的'): 프로필, 내 현황, 설정 */
 export default function MePage() {
   const { t, tr, lang, region, userType } = useApp();
   const { items, doneCount, percent } = useChecklistProgress();
   const fav = useFavorites();
-  // AI 상담 기록은 로그인하면 계정에, 아니면 이 브라우저에 저장된다.
-  const [messages] = useAccountState<Msg[]>("chat", NO_MESSAGES);
   const [, setOnboarded] = usePersistentState<boolean>("settle.onboarded", false);
   const [confirmClear, setConfirmClear] = useState(false);
-  const questions = messages.filter((m) => m.role === "user").length;
 
   function clearDevice() {
     try {
@@ -60,7 +52,6 @@ export default function MePage() {
     { value: `${percent}%`, label: t("progress"), href: "/checklist" },
     { value: `${doneCount}/${items.length}`, label: t("tasksDone"), href: "/checklist" },
     { value: fav.services.length, label: t("myServices"), href: "/services" },
-    { value: questions, label: t("aiQuestions"), href: "/chat" },
   ];
 
   return (
@@ -97,7 +88,7 @@ export default function MePage() {
           </button>
         </div>
 
-        <ul className="relative mt-5 grid grid-cols-4 rounded-2xl bg-white/10 py-3">
+        <ul className="relative mt-5 grid grid-cols-3 rounded-2xl bg-white/10 py-3">
           {stats.map((s) => (
             <li key={s.label}>
               <Link href={s.href} className="flex flex-col items-center gap-1 px-1 text-center hover:opacity-90">
@@ -148,7 +139,6 @@ export default function MePage() {
 
       <Group title={t("meActivity")}>
         <Row icon={LayoutGrid} tone="bg-slate-100 text-slate-700" label={t("myServices")} value={`${fav.services.length}`} href="/services#edit" />
-        <Row icon={Bot} tone="bg-fuchsia-50 text-fuchsia-700" label={t("chatHistory")} value={`${questions}`} href="/chat" />
         <Row icon={Users} tone="bg-pink-50 text-pink-700" label={t("navCommunity")} href="/community" />
       </Group>
 

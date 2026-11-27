@@ -1,5 +1,4 @@
 import {
-  Bot,
   Briefcase,
   BusFront,
   CalendarHeart,
@@ -7,7 +6,6 @@ import {
   LayoutGrid,
   ListChecks,
   Map,
-  MessageCircle,
   Siren,
   Stamp,
   UserRound,
@@ -27,7 +25,6 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/", key: "navHome", icon: House },
   { href: "/checklist", key: "navChecklist", icon: ListChecks },
   { href: "/map", key: "navMap", icon: Map },
-  { href: "/chat", key: "navChat", icon: MessageCircle },
   { href: "/stamp", key: "navStamp", icon: Stamp },
   { href: "/jobs-housing", key: "navJobs", icon: Briefcase },
   { href: "/community", key: "navCommunity", icon: Users },
@@ -38,17 +35,16 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/me", key: "navMe", icon: UserRound },
 ];
 
-/** 모바일 하단 탭 (슈퍼앱 구조: 홈 · 서비스 · AI · 커뮤니티 · 나) */
+/** 모바일 하단 탭 (슈퍼앱 구조: 홈 · 서비스 · 커뮤니티 · 나) */
 export const TABS: NavItem[] = [
   { href: "/", key: "tabHome", icon: House },
   { href: "/services", key: "tabServices", icon: LayoutGrid },
-  { href: "/chat", key: "tabChat", icon: Bot },
   { href: "/community", key: "navCommunity", icon: Users },
   { href: "/me", key: "tabMe", icon: UserRound },
 ];
 
 /** PC 상단 메뉴. 나머지 서비스는 오른쪽 '전체 서비스' 메가 메뉴에 모두 있고, '나'는 프로필 버튼으로 간다. */
-const DESKTOP_PATHS = ["/", "/checklist", "/map", "/chat", "/jobs-housing", "/community", "/help"];
+const DESKTOP_PATHS = ["/", "/checklist", "/map", "/jobs-housing", "/community", "/help"];
 export const DESKTOP_NAV = NAV_ITEMS.filter((i) => DESKTOP_PATHS.includes(i.href));
 
 export function isActive(pathname: string, href: string) {

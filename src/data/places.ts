@@ -3,10 +3,10 @@ import type { L, PlaceRegion } from "@/lib/i18n";
 export type PlaceCategory = "immigration" | "government" | "hospital" | "transport";
 
 export const PLACE_CATEGORIES: { id: PlaceCategory; label: L; color: string }[] = [
-  { id: "immigration", label: { ko: "출입국", en: "Immigration", zh: "出入境", vi: "Xuất nhập cảnh" }, color: "#2563eb" },
-  { id: "government", label: { ko: "관공서", en: "Government", zh: "政府机关", vi: "Cơ quan nhà nước" }, color: "#7c3aed" },
-  { id: "hospital", label: { ko: "큰 병원", en: "Hospitals", zh: "大医院", vi: "Bệnh viện lớn" }, color: "#dc2626" },
-  { id: "transport", label: { ko: "교통 거점", en: "Transport hubs", zh: "交通枢纽", vi: "Đầu mối giao thông" }, color: "#d97706" },
+  { id: "immigration", label: { ko: "출입국", en: "Immigration", zh: "出入境", vi: "Xuất nhập cảnh" }, color: "#2f5fb3" },
+  { id: "government", label: { ko: "관공서", en: "Government", zh: "政府机关", vi: "Cơ quan nhà nước" }, color: "#6a4bb0" },
+  { id: "hospital", label: { ko: "큰 병원", en: "Hospitals", zh: "大医院", vi: "Bệnh viện lớn" }, color: "#c23a2b" },
+  { id: "transport", label: { ko: "교통 거점", en: "Transport hubs", zh: "交通枢纽", vi: "Đầu mối giao thông" }, color: "#a86512" },
 ];
 
 /**

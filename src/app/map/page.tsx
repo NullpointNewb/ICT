@@ -1,11 +1,14 @@
 "use client";
 
-import { Database, Info, Landmark, LocateFixed, Map as MapIcon, MapPin, Phone, ShieldCheck } from "lucide-react";
+import { Camera, ChevronDown, Database, Info, Landmark, LocateFixed, Map as MapIcon, MapPin, Phone, ShieldCheck } from "lucide-react";
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DATA_CHECKED_AT, PLACES, PLACE_CATEGORIES, REGION_CENTERS, type Place, type PlaceCategory } from "@/data/places";
 import { useApp } from "@/lib/app-context";
-import { Card, Chip, ChipRow, ExternalLink, Skeleton } from "@/components/ui";
+import { Card, ExternalLink, Skeleton } from "@/components/ui";
+import { PLACE_PHOTOS, roadviewUrl } from "@/data/place-photos";
+import { PLACE_GLYPH } from "@/components/place-glyph";
 import { MiniAppHeader } from "@/components/MiniAppHeader";
 import { SERVICE_BY_ID } from "@/lib/services";
 import { MapAppLinks } from "@/components/MapAppLinks";
@@ -13,6 +16,7 @@ import { MapSearch } from "@/components/MapSearch";
 import type { SearchedPin } from "@/components/LeafletMap";
 import type { GeocodeResult } from "@/app/api/geocode/route";
 import { useHashChange } from "@/lib/use-hash";
+import { REGION_LABELS, type Region } from "@/lib/i18n";
 
 const LeafletMap = dynamic(() => import("@/components/LeafletMap"), {
   ssr: false,
@@ -43,21 +47,26 @@ export default function MapPage() {
   const pickedFromSearch = useRef(false);
 
   const places = useMemo(() => {
-    const list = PLACES.filter(
-      (p) => (region === "all" || p.region === region) && (category === "all" || p.category === category),
-    );
+    const list = PLACES.filter((p) => (region === "all" || p.region === region) && (category === "all" || p.category === category));
     return me ? [...list].sort((a, b) => distanceKm(me, a) - distanceKm(me, b)) : list;
   }, [region, category, me]);
 
   // 지역을 바꾸면 이전 선택은 무시하고 지역 중심으로 이동한다.
   const selectedPlace = selected && selected.region === region ? PLACES.find((p) => p.id === selected.id) : undefined;
-  const view = searched
+  // 고른 곳이 없으면 지도는 지금 목록의 장소들이 꽉 차게 맞춘다 (LeafletMap).
+  const focus = searched
     ? { lat: searched.lat, lng: searched.lng, zoom: 16 }
     : selectedPlace
-      ? { lat: selectedPlace.lat, lng: selectedPlace.lng, zoom: 15 }
+      ? { lat: selectedPlace.lat, lng: selectedPlace.lng, zoom: 16 }
       : me
-        ? { ...me, zoom: 11 }
-        : REGION_CENTERS[region];
+        ? { ...me, zoom: 12 }
+        : null;
+  const counts = useMemo(() => {
+    const inRegion = PLACES.filter((p) => region === "all" || p.region === region);
+    const by: Record<string, number> = { all: inRegion.length };
+    for (const p of inRegion) by[p.category] = (by[p.category] ?? 0) + 1;
+    return by;
+  }, [region]);
 
   const select = (id: string) => {
     setSearched(null);
@@ -139,37 +148,99 @@ export default function MapPage() {
 
       <MapSearch onPickPlace={pickPlaceFromSearch} onPickResult={pickSearchResult} />
 
-      <ChipRow>
-        <Chip active={!!me} onClick={locate}>
-          <LocateFixed size={15} aria-hidden />
-          {locating ? t("locating") : t("nearMe")}
-        </Chip>
-        <span className="w-px bg-slate-200 shrink-0 my-1" aria-hidden />
-        <Chip active={category === "all"} onClick={() => setCategory("all")}>
-          {t("all")}
-        </Chip>
-        {PLACE_CATEGORIES.map((c) => (
-          <Chip key={c.id} active={category === c.id} onClick={() => setCategory(c.id)}>
-            <span className="w-2.5 h-2.5 rounded-full ring-2 ring-white/70" style={{ background: c.color }} aria-hidden />
-            {tr(c.label)}
-          </Chip>
-        ))}
-      </ChipRow>
+      <section aria-label={t("mapWhatFind")} className="mb-4">
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <h2 className="font-bold text-[15px]">{t("mapWhatFind")}</h2>
+          <button
+            type="button"
+            onClick={locate}
+            aria-pressed={!!me}
+            className={`inline-flex items-center gap-1.5 h-9 rounded-full px-3.5 text-sm border transition-colors ${
+              me
+                ? "bg-brand-600 border-brand-600 text-white font-semibold"
+                : "bg-white border-slate-200 text-slate-700 hover:border-brand-200"
+            }`}
+          >
+            <LocateFixed size={15} aria-hidden />
+            {locating ? t("locating") : t("nearMe")}
+          </button>
+        </div>
+        <ul className="grid grid-cols-5 gap-1.5 sm:gap-2">
+          {[{ id: "all" as const, label: null, color: "#334155" }, ...PLACE_CATEGORIES].map((c) => {
+            const Glyph = PLACE_GLYPH[c.id];
+            const on = category === c.id;
+            return (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCategory(c.id);
+                    setSelected(null);
+                    setSearched(null);
+                  }}
+                  aria-pressed={on}
+                  className={`w-full h-full flex flex-col items-center gap-1.5 rounded-2xl border px-1 pt-2.5 pb-2 transition-colors ${
+                    on ? "bg-white shadow-card" : "bg-white/60 border-slate-200/80 hover:bg-white"
+                  }`}
+                  style={on ? { borderColor: c.color, boxShadow: `inset 0 0 0 1px ${c.color}` } : undefined}
+                >
+                  <span
+                    className="w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center"
+                    style={{ background: on ? c.color : `${c.color}18`, color: on ? "#fff" : c.color }}
+                    aria-hidden
+                  >
+                    <Glyph size={22} weight={on ? "fill" : "duotone"} />
+                  </span>
+                  <span className="text-[12px] sm:text-[13px] font-semibold leading-tight text-center text-slate-800 ko-keep line-clamp-2">
+                    {c.label ? tr(c.label) : t("all")}
+                  </span>
+                  <span className="text-[11px] text-slate-500 tabular-nums leading-none">{counts[c.id] ?? 0}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
       {locError && <p className="text-sm text-coral-600 -mt-2 mb-3">{t("locationFailed")}</p>}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
-        <div
-          ref={mapBoxRef}
-          className="h-[42vh] min-h-[280px] lg:h-[calc(100dvh-14rem)] lg:sticky lg:top-[8.5rem] rounded-2xl overflow-hidden border border-slate-200 shadow-card relative z-0 scroll-mt-20"
-        >
-          <LeafletMap
-            places={places}
-            view={view}
-            selectedId={selectedPlace?.id ?? null}
-            onSelect={select}
-            me={me}
-            searched={searched}
-          />
+        <div className="relative lg:sticky lg:top-[8.5rem] lg:self-start">
+          {/* 지역 탭: 동남권 전체를 한꺼번에 보면 핀이 겹치므로 지역을 바로 좁힐 수 있게 지도 위에 둔다. */}
+          <div
+            role="group"
+            aria-label={t("region")}
+            className="absolute bottom-7 left-2.5 z-[500] flex rounded-full bg-white/95 p-1 shadow-card border border-slate-200 text-[13px]"
+          >
+            {(["all", "busan", "ulsan", "gyeongnam"] as Region[]).map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => {
+                  setRegion(r);
+                  setSelected(null);
+                  setSearched(null);
+                }}
+                aria-pressed={region === r}
+                className={`h-8 rounded-full px-3 font-semibold transition-colors ${region === r ? "bg-ink text-white" : "text-slate-600 hover:bg-slate-100"}`}
+              >
+                {r === "all" ? t("all") : tr(REGION_LABELS[r])}
+              </button>
+            ))}
+          </div>
+          <div
+            ref={mapBoxRef}
+            className="h-[46vh] min-h-[300px] lg:h-[calc(100dvh-14rem)] rounded-2xl overflow-hidden border border-slate-200 shadow-card relative z-0 scroll-mt-20"
+          >
+            <LeafletMap
+              places={places}
+              start={REGION_CENTERS[region]}
+              focus={focus}
+              selectedId={selectedPlace?.id ?? null}
+              onSelect={select}
+              me={me}
+              searched={searched}
+            />
+          </div>
         </div>
 
         <div>
@@ -190,7 +261,7 @@ export default function MapPage() {
                   place={p}
                   active={selectedPlace?.id === p.id}
                   distance={me ? distanceKm(me, p) : null}
-                  onSelect={() => select(p.id)}
+                  onSelect={() => (selectedPlace?.id === p.id ? setSelected(null) : select(p.id))}
                 />
               </li>
             ))}
@@ -203,6 +274,11 @@ export default function MapPage() {
   );
 }
 
+/**
+ * 장소 카드.
+ * 접힌 상태: 건물 사진(작게) + 분류·이름·한 줄 설명 → 훑어보기 쉽게.
+ * 고른 상태: 큰 건물 사진, 주소·전화, 지도 앱·거리뷰 버튼, 출처.
+ */
 function PlaceCard({
   place: p,
   active,
@@ -216,85 +292,167 @@ function PlaceCard({
 }) {
   const { t, tr } = useApp();
   const cat = PLACE_CATEGORIES.find((c) => c.id === p.category)!;
+  const Glyph = PLACE_GLYPH[p.category];
+  const photo = PLACE_PHOTOS[p.id];
 
   return (
     <div
-      className={`rounded-2xl border bg-white p-4 shadow-card transition-shadow ${
-        active ? "border-brand-500 ring-4 ring-brand-100" : "border-slate-200/70"
+      className={`rounded-2xl border bg-white shadow-card overflow-hidden transition-shadow ${
+        active ? "ring-4 ring-brand-100" : "border-slate-200/70"
       }`}
+      style={active ? { borderColor: cat.color } : undefined}
     >
-      <button type="button" onClick={onSelect} className="w-full text-left">
-        <div className="flex items-center gap-2 text-xs">
-          <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium" style={{ background: `${cat.color}14`, color: cat.color }}>
-            <span className="w-1.5 h-1.5 rounded-full" style={{ background: cat.color }} aria-hidden />
-            {tr(cat.label)}
-          </span>
-          <span className="text-slate-500 truncate">{tr(p.area)}</span>
-          {distance !== null && (
-            <span className="ml-auto shrink-0 font-semibold text-brand-700 tabular-nums">{distance.toFixed(1)} km</span>
+      <button type="button" onClick={onSelect} aria-expanded={active} className="w-full text-left flex gap-3 p-3">
+        <span className="relative w-[84px] h-[84px] shrink-0 overflow-hidden rounded-xl" style={{ background: `${cat.color}14` }}>
+          {photo ? (
+            <Image src={photo.src} alt="" fill sizes="84px" className="object-cover" />
+          ) : (
+            <span className="absolute inset-0 flex items-center justify-center" style={{ color: cat.color }} aria-hidden>
+              <Glyph size={34} weight="duotone" />
+            </span>
           )}
-        </div>
-        <p className="font-bold mt-1.5 leading-snug">{tr(p.name)}</p>
-        <p className="text-sm text-slate-600 mt-1 leading-relaxed">{tr(p.note)}</p>
+          <span
+            className="absolute left-1 top-1 w-6 h-6 rounded-full flex items-center justify-center text-white ring-2 ring-white"
+            style={{ background: cat.color }}
+            aria-hidden
+          >
+            <Glyph size={13} weight="fill" />
+          </span>
+        </span>
+        <span className="flex-1 min-w-0">
+          <span className="flex items-center gap-2 text-xs">
+            <span className="font-semibold shrink-0" style={{ color: cat.color }}>
+              {tr(cat.label)}
+            </span>
+            <span className="text-slate-500 truncate">{tr(p.area)}</span>
+          </span>
+          <span className="block font-bold mt-1 leading-snug line-clamp-2">{tr(p.name)}</span>
+          <span className="flex items-center gap-2 mt-1">
+            {distance !== null && (
+              <span className="shrink-0 text-xs font-semibold text-brand-700 tabular-nums">{distance.toFixed(1)} km</span>
+            )}
+            <span className="text-[13px] text-slate-500 truncate">{p.address ?? tr(p.note)}</span>
+          </span>
+        </span>
+        <ChevronDown
+          size={18}
+          className={`shrink-0 self-center text-slate-400 transition-transform ${active ? "rotate-180" : ""}`}
+          aria-hidden
+        />
       </button>
 
-      {(p.address || p.jurisdiction || p.phone) && (
-        <dl className="mt-3 space-y-1 text-sm">
-          {p.address && (
-            <div className="flex gap-2">
-              <dt className="shrink-0 text-slate-500 flex items-center gap-1">
-                <MapPin size={14} aria-hidden />
-                {t("address")}
-              </dt>
-              <dd className="text-slate-800">{p.address}</dd>
-            </div>
-          )}
-          {p.jurisdiction && (
-            <div className="flex gap-2">
-              <dt className="shrink-0 text-slate-500 flex items-center gap-1">
-                <Landmark size={14} aria-hidden />
-                {t("jurisdiction")}
-              </dt>
-              <dd className="text-slate-800">{tr(p.jurisdiction)}</dd>
-            </div>
-          )}
-          {p.phone && (
-            <div className="flex gap-2">
-              <dt className="shrink-0 text-slate-500 flex items-center gap-1">
-                <Phone size={14} aria-hidden />
-                {t("phone")}
-              </dt>
-              <dd>
-                <a href={`tel:${p.phone}`} className="text-brand-600 font-medium hover:underline tabular-nums">
-                  {p.phone}
+      {active && (
+        <div className="px-3 pb-3">
+          {photo ? (
+            <figure className="m-0">
+              <div className="relative aspect-[16/9] overflow-hidden rounded-xl bg-slate-100">
+                <Image
+                  src={photo.src}
+                  alt={`${tr(p.name)} — ${t("photoBy")}`}
+                  fill
+                  sizes="(min-width: 1024px) 400px, 100vw"
+                  className="object-cover"
+                />
+              </div>
+              <figcaption className="mt-1 text-[11px] text-slate-500">
+                {t("photoBy")}:{" "}
+                <a href={photo.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-brand-700">
+                  {photo.author} · {photo.license} · Wikimedia Commons
                 </a>
-              </dd>
-            </div>
-          )}
-        </dl>
-      )}
-
-      <div className="mt-3">
-        <MapAppLinks query={p.query} />
-      </div>
-
-      <div className="mt-3 pt-3 border-t border-dashed border-slate-200 space-y-1 text-xs text-slate-500">
-        <p className="flex gap-1.5">
-          <ShieldCheck size={13} className="mt-px shrink-0" aria-hidden />
-          <span>
-            {t("infoSource")}:{" "}
-            <a href={p.source.url} target="_blank" rel="noopener noreferrer" className="text-slate-700 underline underline-offset-2 hover:text-brand-700">
-              {tr(p.source.name)}
+              </figcaption>
+            </figure>
+          ) : (
+            <a
+              href={roadviewUrl(p.lat, p.lng)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex flex-col items-center justify-center gap-1.5 aspect-[16/9] rounded-xl border border-dashed border-slate-300 bg-slate-50 text-center hover:bg-slate-100"
+            >
+              <Camera size={28} className="text-slate-400" aria-hidden />
+              <span className="text-sm text-slate-500">{t("noPhotoYet")}</span>
+              <span className="inline-flex items-center h-9 rounded-full bg-ink px-4 text-[13px] font-semibold text-white">
+                {t("streetView")}
+              </span>
             </a>
-          </span>
-        </p>
-        <p className="flex gap-1.5">
-          <MapPin size={13} className="mt-px shrink-0" aria-hidden />
-          <span>
-            {t("pinSource")}: {p.precision === "poi" ? t("precisionPoi") : t("precisionStreet")}
-          </span>
-        </p>
-      </div>
+          )}
+
+          <p className="text-sm text-slate-700 mt-3 leading-relaxed">{tr(p.note)}</p>
+
+          {(p.address || p.jurisdiction || p.phone) && (
+            <dl className="mt-3 space-y-1.5 text-sm rounded-xl bg-slate-50 p-3">
+              {p.address && (
+                <div className="flex gap-2">
+                  <dt className="shrink-0 text-slate-500 flex items-center gap-1">
+                    <MapPin size={14} aria-hidden />
+                    {t("address")}
+                  </dt>
+                  <dd className="text-slate-800">{p.address}</dd>
+                </div>
+              )}
+              {p.jurisdiction && (
+                <div className="flex gap-2">
+                  <dt className="shrink-0 text-slate-500 flex items-center gap-1">
+                    <Landmark size={14} aria-hidden />
+                    {t("jurisdiction")}
+                  </dt>
+                  <dd className="text-slate-800">{tr(p.jurisdiction)}</dd>
+                </div>
+              )}
+              {p.phone && (
+                <div className="flex gap-2">
+                  <dt className="shrink-0 text-slate-500 flex items-center gap-1">
+                    <Phone size={14} aria-hidden />
+                    {t("phone")}
+                  </dt>
+                  <dd>
+                    <a href={`tel:${p.phone}`} className="text-brand-600 font-medium hover:underline tabular-nums">
+                      {p.phone}
+                    </a>
+                  </dd>
+                </div>
+              )}
+            </dl>
+          )}
+
+          {photo && (
+            <a
+              href={roadviewUrl(p.lat, p.lng)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 flex items-center justify-center gap-2 h-10 rounded-xl border border-slate-200 bg-white text-[13px] font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <Camera size={16} aria-hidden />
+              {t("streetView")}
+            </a>
+          )}
+          <div className={photo ? "mt-1.5" : "mt-3"}>
+            <MapAppLinks query={p.query} />
+          </div>
+
+          <div className="mt-3 pt-3 border-t border-dashed border-slate-200 space-y-1 text-xs text-slate-500">
+            <p className="flex gap-1.5">
+              <ShieldCheck size={13} className="mt-px shrink-0" aria-hidden />
+              <span>
+                {t("infoSource")}:{" "}
+                <a
+                  href={p.source.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-slate-700 underline underline-offset-2 hover:text-brand-700"
+                >
+                  {tr(p.source.name)}
+                </a>
+              </span>
+            </p>
+            <p className="flex gap-1.5">
+              <MapPin size={13} className="mt-px shrink-0" aria-hidden />
+              <span>
+                {t("pinSource")}: {p.precision === "poi" ? t("precisionPoi") : t("precisionStreet")}
+              </span>
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -318,6 +476,7 @@ function SourcesCard() {
           <ExternalLink href="https://nominatim.org">{t("sourceCoords")}</ExternalLink>
         </li>
         <li>{t("sourceInfo")}</li>
+        <li>{t("sourcePhotos")}</li>
         <li className="flex gap-1.5 text-slate-600">
           <Info size={15} className="mt-0.5 shrink-0" aria-hidden />
           {t("sourceApps")}
