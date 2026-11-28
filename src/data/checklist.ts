@@ -262,26 +262,26 @@ export const CHECKLIST: ChecklistItem[] = [
   },
 ];
 
-export type Phase = "arrival" | "month" | "life";
-export const PHASES: Phase[] = ["arrival", "month", "life"];
+export type Phase = "essential" | "convenience";
+export const PHASES: Phase[] = ["essential", "convenience"];
 
-/** 언제 하면 좋은지에 따라 체크리스트를 묶는다. */
+/** 한국에 와서 꼭 해야 하는 일과 편리한 생활을 위한 일로 체크리스트를 묶는다. */
 export const PHASE_OF: Record<string, Phase> = {
-  arc: "arrival",
-  "move-in-report": "arrival",
-  "lease-protect": "arrival",
-  phone: "arrival",
-  "work-contract": "arrival",
-  "school-office": "arrival",
-  "transport-card": "arrival",
-  "emergency-save": "arrival",
-  bank: "month",
-  "health-insurance": "month",
-  "part-time-permit": "month",
-  "family-center": "month",
-  "address-update": "month",
-  "residence-report": "life",
-  kiip: "life",
-  "local-pay": "life",
-  "youth-support": "life",
+  arc: "essential",
+  "move-in-report": "essential",
+  "lease-protect": "essential",
+  phone: "essential",
+  "work-contract": "essential",
+  "school-office": "essential",
+  "transport-card": "essential",
+  "emergency-save": "essential",
+  bank: "convenience",
+  "health-insurance": "convenience",
+  "part-time-permit": "convenience",
+  "family-center": "convenience",
+  "address-update": "convenience",
+  "residence-report": "convenience",
+  kiip: "convenience",
+  "local-pay": "convenience",
+  "youth-support": "convenience",
 };

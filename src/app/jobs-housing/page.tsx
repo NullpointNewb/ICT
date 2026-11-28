@@ -6,6 +6,7 @@ import {
   BedDouble,
   Briefcase,
   Building2,
+  ChevronRight,
   Coins,
   FileText,
   Handshake,
@@ -95,29 +96,38 @@ export default function JobsHousingPage() {
       <section className="min-w-0 lg:pr-8">
       <SectionTitle icon={Home} id="housing">{t("housingTitle")}</SectionTitle>
       <h3 className="font-semibold text-slate-500 text-sm mb-2">{t("housingTypes")}</h3>
-      <CardGrid cols={2}>
+      {/* 월세·전세·기숙사는 한 줄짜리 가로 카드로 쌓는다 */}
+      <ul className="space-y-2">
         {HOUSING_TYPES.map((h, i) => {
           const { icon, tone } = HOUSING_TYPE_ICONS[i] ?? { icon: House, tone: "sky" as Tone };
           return (
-            <InfoCard
-              key={i}
-              visual={<IconBadge icon={icon} tone={tone} size="lg" />}
-              title={tr(h.name)}
-              summary={tr(h.short)}
-              onOpen={() => setDetail({ title: tr(h.name), body: tr(h.desc), icon, tone })}
-              openLabel={t("details")}
-            />
+            <li key={i}>
+              <button
+                type="button"
+                onClick={() => setDetail({ title: tr(h.name), body: tr(h.desc), icon, tone })}
+                aria-haspopup="dialog"
+                className="group w-full flex items-center gap-3 rounded-2xl bg-white border border-slate-200/70 shadow-card px-3 py-2.5 text-left transition-colors hover:border-brand-200 hover:bg-brand-50/30"
+              >
+                <IconBadge icon={icon} tone={tone} size="sm" />
+                <span className="flex-1 min-w-0">
+                  <span className="block font-bold text-[15px] leading-snug ko-keep">{tr(h.name)}</span>
+                  <span className="block text-sm text-slate-500 leading-snug truncate">{tr(h.short)}</span>
+                </span>
+                <span className="sr-only"> — {t("details")}</span>
+                <ChevronRight size={18} className="shrink-0 text-slate-300 group-hover:text-brand-500" aria-hidden />
+              </button>
+            </li>
           );
         })}
-      </CardGrid>
+      </ul>
 
       {/* 전세사기 예방: 안전 정보라서 핵심 문장은 항상 보이게 두고, 설명만 팝업으로 */}
-      <Card id="lease-check" className="mt-4 border-red-200 bg-red-50/60">
-        <h3 className="font-bold text-red-700 mb-3 flex items-center gap-2">
-          <TriangleAlert size={18} aria-hidden />
+      <div id="lease-check" className="mt-4 rounded-2xl border border-red-200 bg-red-50/60 p-3">
+        <h3 className="text-sm font-bold text-red-700 mb-2 flex items-center gap-1.5">
+          <TriangleAlert size={15} aria-hidden />
           {t("housingCheckTitle")}
         </h3>
-        <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+        <ol className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-1">
           {HOUSING_CHECK_CARDS.map((c, i) => {
             const Icon = CHECK_ICONS[i] ?? FileText;
             return (
@@ -125,27 +135,27 @@ export default function JobsHousingPage() {
                 <button
                   type="button"
                   onClick={() => openTip(c, Icon, "red")}
-                  className="w-full h-full flex items-center gap-3 rounded-xl bg-white border border-red-100 p-3 text-left hover:border-red-300"
+                  className="w-full h-full flex items-center gap-2 rounded-lg bg-white border border-red-100 px-2.5 py-2 text-left hover:border-red-300"
                 >
-                  <span className="w-7 h-7 shrink-0 rounded-full bg-red-600 text-white text-sm font-bold flex items-center justify-center">
+                  <span className="w-5 h-5 shrink-0 rounded-full bg-red-600 text-white text-[11px] font-bold flex items-center justify-center">
                     {i + 1}
                   </span>
-                  <Icon size={20} className="shrink-0 text-red-600" aria-hidden />
-                  <span className="flex-1 min-w-0 font-semibold text-[15px] leading-snug ko-keep">{tr(c.title)}</span>
+                  <Icon size={15} className="shrink-0 text-red-600" aria-hidden />
+                  <span className="flex-1 min-w-0 font-semibold text-sm leading-snug ko-keep">{tr(c.title)}</span>
                   <span className="sr-only"> — {t("details")}</span>
                 </button>
               </li>
             );
           })}
         </ol>
-      </Card>
+      </div>
 
       <div className="mt-4">
         <LinkGrid links={HOUSING_LINKS} />
       </div>
       </section>
 
-      <section className="min-w-0 border-t border-slate-200 pt-8 lg:border-t-0 lg:pt-0 lg:border-l lg:pl-8">
+      <section className="min-w-0 border-t-2 border-slate-300 pt-8 lg:border-t-0 lg:pt-0 lg:border-l-2 lg:pl-8">
       <SectionTitle icon={Briefcase} id="jobs">{t("jobsTitle")}</SectionTitle>
       <LinkGrid links={jobLinks} />
 

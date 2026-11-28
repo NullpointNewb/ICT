@@ -17,14 +17,13 @@ import {
   Landmark,
   ListChecks,
   MapPin,
-  RotateCcw,
   ShieldCheck,
   Siren,
   Smartphone,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { CHECKLIST, PHASES, PHASE_OF, type ChecklistItem, type Phase } from "@/data/checklist";
 import { useApp } from "@/lib/app-context";
 import { useChecklistProgress } from "@/lib/checklist-progress";
@@ -33,11 +32,12 @@ import { useHashChange } from "@/lib/use-hash";
 import { Card, ExternalLink, InfoRow } from "@/components/ui";
 import { IconBadge, type Tone } from "@/components/info";
 import { Sheet } from "@/components/Sheet";
+import { Celebration } from "@/components/Celebration";
 import { MiniAppHeader } from "@/components/MiniAppHeader";
 import { SERVICE_BY_ID } from "@/lib/services";
 import { ProgressBar, UserTypePicker } from "@/components/UserTypePicker";
 
-const PHASE_KEY: Record<Phase, DictKey> = { arrival: "phaseArrival", month: "phaseMonth", life: "phaseLife" };
+const PHASE_KEY: Record<Phase, DictKey> = { essential: "phaseEssential", convenience: "phaseConvenience" };
 const CHECKLIST_IDS = new Set(CHECKLIST.map((i) => i.id));
 
 /** 항목별 주제 아이콘: 행정(남색)·금융(초록)·통신(하늘)·의료/긴급(빨강)·주거(장미)·일자리(주황)·교육(보라)·교통(청록) */
@@ -64,8 +64,19 @@ const topicOf = (id: string) => TOPIC[id] ?? { icon: ListChecks, tone: "brand" a
 
 export default function ChecklistPage() {
   const { t } = useApp();
-  const { items, done, doneCount, percent, toggle, reset } = useChecklistProgress();
+  const { items, done, doneCount, percent, toggle } = useChecklistProgress();
   const [openId, setOpenId] = useState<string | null>(null);
+  const [celebrate, setCelebrate] = useState(false);
+
+  // 마지막 남은 항목을 체크해 전부 끝낸 순간에만 축하 화면을 띄운다(이미 다 끝낸 상태로 들어올 때는 띄우지 않음).
+  const toggleItem = (id: string) => {
+    if (!done.has(id) && doneCount === items.length - 1) {
+      setOpenId(null);
+      setCelebrate(true);
+    }
+    toggle(id);
+  };
+  const closeCelebration = useCallback(() => setCelebrate(false), []);
 
   // 홈의 '다음 할 일'에서 들어오면(#항목id) 그 항목으로 이동해 상세 팝업을 연다.
   useHashChange((id) => {
@@ -89,14 +100,6 @@ export default function ChecklistPage() {
           <span className="text-sm font-semibold text-brand-700 tabular-nums whitespace-nowrap">
             {doneCount}/{items.length}
           </span>
-          <button
-            type="button"
-            onClick={reset}
-            className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-700"
-          >
-            <RotateCcw size={13} aria-hidden />
-            {t("reset")}
-          </button>
         </div>
       </Card>
 
@@ -119,7 +122,7 @@ export default function ChecklistPage() {
                     key={item.id}
                     item={item}
                     checked={done.has(item.id)}
-                    onToggleDone={() => toggle(item.id)}
+                    onToggleDone={() => toggleItem(item.id)}
                     onOpen={() => setOpenId(item.id)}
                   />
                 ))}
@@ -132,8 +135,16 @@ export default function ChecklistPage() {
       <ChecklistDetail
         item={openItem}
         checked={!!openItem && done.has(openItem.id)}
-        onToggleDone={() => openItem && toggle(openItem.id)}
+        onToggleDone={() => openItem && toggleItem(openItem.id)}
         onClose={() => setOpenId(null)}
+      />
+
+      <Celebration
+        open={celebrate}
+        title={t("settleCongrats")}
+        message={t("settleCongratsSub")}
+        closeLabel={t("close")}
+        onClose={closeCelebration}
       />
     </div>
   );
@@ -161,6 +172,23 @@ function ChecklistRow({
         }`}
       >
         <div className="flex items-center gap-3 p-3 sm:p-4">
+          <button type="button" onClick={onOpen} aria-haspopup="dialog" className="flex-1 min-w-0 flex items-center gap-3 text-left">
+            <ChevronRight size={20} className="shrink-0 text-slate-400" aria-hidden />
+            <span className={checked ? "opacity-50" : ""}>
+              <IconBadge icon={topic.icon} tone={topic.tone} size="sm" />
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className={`block font-semibold text-[15px] sm:text-base ko-keep ${checked ? "text-slate-400" : ""}`}>
+                {tr(item.title)}
+              </span>
+              {item.deadline && !checked && (
+                <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-coral-50 text-coral-600 text-xs font-medium px-2 py-0.5">
+                  <Clock size={12} aria-hidden />
+                  {tr(item.deadline)}
+                </span>
+              )}
+            </span>
+          </button>
           <button
             type="button"
             role="checkbox"
@@ -172,23 +200,6 @@ function ChecklistRow({
             }`}
           >
             {checked && <Check size={18} strokeWidth={3} aria-hidden />}
-          </button>
-          <button type="button" onClick={onOpen} aria-haspopup="dialog" className="flex-1 min-w-0 flex items-center gap-3 text-left">
-            <span className={checked ? "opacity-50" : ""}>
-              <IconBadge icon={topic.icon} tone={topic.tone} size="sm" />
-            </span>
-            <span className="flex-1 min-w-0">
-              <span className={`block font-semibold text-[15px] sm:text-base ko-keep ${checked ? "text-slate-400 line-through" : ""}`}>
-                {tr(item.title)}
-              </span>
-              {item.deadline && !checked && (
-                <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-coral-50 text-coral-600 text-xs font-medium px-2 py-0.5">
-                  <Clock size={12} aria-hidden />
-                  {tr(item.deadline)}
-                </span>
-              )}
-            </span>
-            <ChevronRight size={20} className="shrink-0 text-slate-400" aria-hidden />
           </button>
         </div>
       </div>

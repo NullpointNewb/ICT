@@ -28,7 +28,6 @@ export type TransportMode = {
   lineLabel?: string;
   /** 노선 대표색 (도시철도) 또는 교통수단 구분색 */
   color: string;
-  photo?: { src: string; alt: L; credit: Credit };
   /** 이용 조건이 확인된 노선도 이미지 */
   map?: { src: string; width: number; height: number; alt: L; credit: Credit };
   /** 공식 노선도 페이지 */
@@ -43,7 +42,12 @@ export type TransportMode = {
   hours?: L;
   tips?: L[];
   links: { label: L; url: string; live?: boolean }[];
+  /** 한 줄 노선도에 그릴 역 목록 (도시철도·경전철·광역전철만) */
+  route?: RouteStop[];
 };
+
+/** 노선 위의 역. transfers는 이 역에서 갈아탈 수 있는 다른 노선의 id */
+export type RouteStop = { name: string; transfers?: string[] };
 
 /* ───────────── 공통 문장 (여러 교통수단에서 함께 쓰는 것) ───────────── */
 
@@ -947,97 +951,7 @@ const MODES: Record<string, TransportMode> = {
   },
 };
 
-/* ───────────── 사진·노선도 (출처·라이선스를 한 곳에서 관리) ───────────── */
-
-/**
- * 모두 위키미디어 공용(Wikimedia Commons) 사진. 각 파일 페이지에서 촬영 대상·저작자·라이선스를 확인했다 (2026-11-27).
- * CC BY / CC BY-SA 라이선스라 저작자·라이선스·출처 링크를 화면에 함께 표시해야 한다.
- * 파일은 public/images/transport/ 에 960px 너비로 저장했고, 화면 크기에 맞는 크기는 next/image가 만든다.
- */
-const commons = (file: string, author: string, license: string): Credit => ({
-  author,
-  license,
-  url: `https://commons.wikimedia.org/wiki/File:${file}`,
-});
-
-type Photo = NonNullable<TransportMode["photo"]>;
-const photo = (name: string, alt: L, credit: Credit): Photo => ({ src: `/images/transport/${name}.jpg`, alt, credit });
-
-const INTERCITY_PHOTO = photo(
-  "intercity-bus",
-  {
-    ko: "부산 서부시외버스터미널에 서 있는 시외버스들",
-    en: "Intercity buses at Busan West Intercity Bus Terminal",
-    zh: "停在釜山西部长途汽车客运站的长途汽车",
-    vi: "Xe buýt liên tỉnh tại bến xe Tây Busan",
-  },
-  commons("Busan_West_Bus_terminal_11,_2012.jpg", "calflier001 (Stephen Mason)", "CC BY-SA 2.0"),
-);
-
-export const TRANSPORT_PHOTOS: Record<string, Photo> = {
-  "busan-line1": photo(
-    "busan-line1",
-    { ko: "주황색 띠를 두른 부산 도시철도 1호선 열차", en: "Busan Metro Line 1 train with an orange stripe", zh: "带橙色条纹的釜山城市铁道1号线列车", vi: "Tàu tuyến 1 Busan có sọc màu cam" },
-    commons("Humetro-GEN3_1000.jpg", "Heli0987", "CC BY-SA 4.0"),
-  ),
-  "busan-line2": photo(
-    "busan-line2",
-    { ko: "초록색 띠를 두른 부산 도시철도 2호선 열차", en: "Busan Metro Line 2 train with a green stripe", zh: "带绿色条纹的釜山城市铁道2号线列车", vi: "Tàu tuyến 2 Busan có sọc màu xanh lá" },
-    commons("Busan-subway-2000-27th-unit-20090223.jpg", "LERK", "CC BY 3.0"),
-  ),
-  "busan-line3": photo(
-    "busan-line3",
-    { ko: "대저행 부산 도시철도 3호선 열차", en: "Busan Metro Line 3 train bound for Daejeo", zh: "开往大渚的釜山城市铁道3号线列车", vi: "Tàu tuyến 3 Busan đi Daejeo" },
-    commons("Busan-subway-3000-5th-unit-20090223.jpg", "LERK", "CC BY 3.0"),
-  ),
-  "busan-line4": photo(
-    "busan-line4",
-    { ko: "고가 궤도 위의 부산 도시철도 4호선 열차", en: "Busan Metro Line 4 train on its elevated guideway", zh: "高架轨道上的釜山城市铁道4号线列车", vi: "Tàu tuyến 4 Busan trên đường ray trên cao" },
-    commons("Busan_Metro_EMU_Class_4000.jpg", "Minseong Kim", "CC BY-SA 4.0"),
-  ),
-  bgl: photo(
-    "bgl",
-    { ko: "공항역의 부산김해경전철 열차", en: "Busan–Gimhae light rail train at Airport Station", zh: "机场站的釜山金海轻轨列车", vi: "Tàu điện nhẹ Busan–Gimhae ở ga Sân bay" },
-    commons("Busan-Gimhae_Light_Rail_Transit_1000_Series_EMU.jpg", "Minseong Kim", "CC BY-SA 4.0"),
-  ),
-  donghae: photo(
-    "donghae",
-    { ko: "거제해맞이역에 들어오는 동해선 전철", en: "Donghae Line train arriving at Geojehaemaji Station", zh: "驶入巨堤海迎站的东海线电车", vi: "Tàu tuyến Donghae vào ga Geojehaemaji" },
-    commons("Korail-381007-20180331-071236.jpg", "LERK", "CC BY-SA 4.0"),
-  ),
-  "busan-bus": photo(
-    "busan-bus",
-    { ko: "정류장에 선 파란색 부산 시내버스 200번", en: "Blue Busan city bus no. 200 at a stop", zh: "停靠站台的蓝色釜山市内公交200路", vi: "Xe buýt Busan số 200 màu xanh tại trạm" },
-    commons("Busan_bus_200_3039_20180707_152147.jpg", "Dongchan0417", "CC BY-SA 3.0"),
-  ),
-  "ulsan-bus": photo(
-    "ulsan-bus",
-    { ko: "승객이 타고 있는 울산 시내버스 123번", en: "Passenger boarding Ulsan city bus no. 123", zh: "乘客正在上车的蔚山市内公交123路", vi: "Hành khách lên xe buýt Ulsan số 123" },
-    commons("Ulsan_Bus_123_(Low-Floor)_-_Sindo_Passenger.jpg", "랩소디인뮤직", "CC BY-SA 3.0"),
-  ),
-  ktx: photo(
-    "ktx",
-    { ko: "부산역 승강장에 선 KTX-산천 열차", en: "KTX-Sancheon train at a Busan Station platform", zh: "停在釜山站站台的KTX-山川列车", vi: "Tàu KTX-Sancheon ở sân ga Busan" },
-    commons("KORAIL_Busan_04.jpg", "Asacyan", "CC BY-SA 3.0"),
-  ),
-  "ulsan-intercity": INTERCITY_PHOTO,
-  "gyeongnam-intercity": INTERCITY_PHOTO,
-  "gyeongnam-bus": photo(
-    "gyeongnam-bus",
-    { ko: "파란색 창원 시내버스 170번", en: "Blue Changwon city bus no. 170", zh: "蓝色昌原市内公交170路", vi: "Xe buýt Changwon số 170 màu xanh" },
-    commons("Changwon_Bus_170.jpg", "Jytim", "CC BY-SA 4.0"),
-  ),
-  nubija: photo(
-    "nubija",
-    { ko: "대여소에 세워진 창원 누비자 자전거들", en: "Changwon Nubija bikes docked at a station", zh: "停在租车点的昌原Nubija自行车", vi: "Xe đạp Nubija Changwon tại trạm" },
-    commons("Rental_cycle_Changwon.JPG", "hyolee2", "CC BY-SA 3.0"),
-  ),
-  "gyeongnam-rail": photo(
-    "gyeongnam-rail",
-    { ko: "마산역 경전선 승강장의 KTX 열차", en: "KTX trains at the Gyeongjeon Line platforms of Masan Station", zh: "马山站庆全线站台的KTX列车", vi: "Tàu KTX ở sân ga tuyến Gyeongjeon, ga Masan" },
-    commons("Platform_for_Suncheon_at_Masan_Station.jpg", "Centrair", "CC BY-SA 3.0"),
-  ),
-};
+/* ───────────── 노선도 (출처·라이선스를 한 곳에서 관리) ───────────── */
 
 /**
  * 부산 도시철도·경전철·동해선 노선도.
@@ -1064,21 +978,53 @@ const BUSAN_NETWORK_MAP: NonNullable<TransportMode["map"]> = {
 };
 const ON_BUSAN_MAP = new Set(["busan-line1", "busan-line2", "busan-line3", "busan-line4", "bgl", "donghae"]);
 
+/**
+ * 한 줄 노선도용 역 순서와 환승역 (2026-11 기준 운행 구간).
+ * 환승은 같은 역에서 공식적으로 갈아탈 수 있는 경우만 넣는다. 이름이 같아도 다른 역(예: 동해선 좌천·센텀·동래)은 넣지 않는다.
+ * 역 이름 문자열 끝의 "|id,id"는 그 역에서 갈아탈 수 있는 노선 id다.
+ */
+const stops = (list: string): RouteStop[] =>
+  list.split(" ").map((s) => {
+    const [name, t] = s.split("|");
+    return t ? { name, transfers: t.split(",") } : { name };
+  });
+
+const ROUTES: Record<string, RouteStop[]> = {
+  "busan-line1": stops(
+    "다대포해수욕장 다대포항 낫개 신장림 장림 동매 신평 하단 당리 사하 괴정 대티 서대신 동대신 토성 자갈치 남포 중앙 부산역 초량 부산진 좌천 범일 범내골 " +
+      "서면|busan-line2 부전|donghae 양정 시청 연산|busan-line3 교대|donghae 동래|busan-line4 명륜 온천장 부산대 장전 구서 두실 남산 범어사 노포",
+  ),
+  "busan-line2": stops(
+    "장산 중동 해운대 동백 벡스코|donghae 센텀시티 민락 수영|busan-line3 광안 금련산 남천 경성대·부경대 대연 못골 지게골 문현 국제금융센터·부산은행 전포 " +
+      "서면|busan-line1 부암 가야 동의대 개금 냉정 주례 감전 사상|bgl 덕포 모덕 모라 구남 구명 덕천|busan-line3 수정 화명 율리 동원 금곡 호포 증산 부산대양산캠퍼스 남양산 양산",
+  ),
+  "busan-line3": stops(
+    "수영|busan-line2 망미 배산 물만골 연산|busan-line1 거제|donghae 종합운동장 사직 미남|busan-line4 만덕 남산정 숙등 덕천|busan-line2 구포 강서구청 체육공원 대저|bgl",
+  ),
+  "busan-line4": stops("미남|busan-line3 동래|busan-line1 수안 낙민 충렬사 명장 서동 금사 반여농산물시장 석대 영산대 윗반송 고촌 안평"),
+  bgl: stops(
+    "사상|busan-line2 괘법르네시떼 서부산유통지구 공항 덕두 등구 대저|busan-line3 평강 대사 불암 지내 김해대학 인제대 김해시청 부원 봉황 수로왕릉 박물관 연지공원 장신대 가야대",
+  ),
+  donghae: stops(
+    "부전|busan-line1 거제해맞이 거제|busan-line3 교대|busan-line1 동래 안락 부산원동 재송 센텀 벡스코|busan-line2 신해운대 송정 오시리아 기장 일광 좌천 월내 " +
+      "서생 남창 망양 덕하 개운포 태화강",
+  ),
+};
+
 export const TRANSPORT_MODES: Record<string, TransportMode> = Object.fromEntries(
   Object.entries(MODES).map(([id, m]) => [
     id,
-    { ...m, photo: m.photo ?? TRANSPORT_PHOTOS[id], map: m.map ?? (ON_BUSAN_MAP.has(id) ? BUSAN_NETWORK_MAP : undefined) },
+    { ...m, route: m.route ?? ROUTES[id], map: m.map ?? (ON_BUSAN_MAP.has(id) ? BUSAN_NETWORK_MAP : undefined) },
   ]),
 );
 
-/** 화면 아래 '사진 출처' 목록용: 중복 없이 */
-export const IMAGE_CREDITS: Credit[] = [
-  ...new Map([...Object.values(TRANSPORT_PHOTOS).map((p) => p.credit), BUSAN_NETWORK_MAP.credit].map((c) => [c.url, c])).values(),
-];
+/** 화면 아래 '노선도 출처' 목록용 */
+export const IMAGE_CREDITS: Credit[] = [BUSAN_NETWORK_MAP.credit];
 
 /** 지역별로 보여줄 교통수단과 순서 */
 export const TRANSPORT_BY_REGION: Record<PlaceRegion, string[]> = {
   busan: ["busan-line1", "busan-line2", "busan-line3", "busan-line4", "bgl", "donghae", "busan-bus", "dongbaek"],
-  ulsan: ["ulsan-bus", "donghae", "ktx", "ulsan-intercity"],
-  gyeongnam: ["gyeongnam-bus", "gyeongnam-intercity", "bgl", "nubija", "gyeongnam-rail"],
+  // 전철(동해선·부산김해경전철)을 맨 위에 둔다
+  ulsan: ["donghae", "ulsan-bus", "ktx", "ulsan-intercity"],
+  gyeongnam: ["bgl", "gyeongnam-bus", "gyeongnam-intercity", "nubija", "gyeongnam-rail"],
 };

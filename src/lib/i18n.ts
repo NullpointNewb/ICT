@@ -291,9 +291,8 @@ const dict = {
   },
 
   // 체크리스트
-  phaseArrival: { ko: "도착 후 바로", en: "Right after arrival", zh: "抵达后立即", vi: "Ngay khi đến" },
-  phaseMonth: { ko: "첫 한 달 안에", en: "Within the first month", zh: "第一个月内", vi: "Trong tháng đầu" },
-  phaseLife: { ko: "생활에 적응하며", en: "As you settle in", zh: "适应生活时", vi: "Khi đã ổn định" },
+  phaseEssential: { ko: "한국에 와서 필수적으로 해야 할 일", en: "Must-do after arriving in Korea", zh: "来韩国后必须办理的事", vi: "Việc bắt buộc khi đến Hàn Quốc" },
+  phaseConvenience: { ko: "편리한 생활을 위한 일", en: "For a more convenient life", zh: "让生活更便利的事", vi: "Việc giúp cuộc sống thuận tiện hơn" },
   showDetails: { ko: "자세히", en: "Details", zh: "详情", vi: "Chi tiết" },
   hideDetails: { ko: "접기", en: "Hide", zh: "收起", vi: "Thu gọn" },
   // 언어·지역 버튼
@@ -334,6 +333,13 @@ const dict = {
   searchedPlace: { ko: "검색한 장소", en: "Searched place", zh: "搜索的地点", vi: "Địa điểm đã tìm" },
   forMe: { ko: "내 상황", en: "For you", zh: "适合您", vi: "Dành cho bạn" },
   markDone: { ko: "완료 표시", en: "Mark done", zh: "标记完成", vi: "Đánh dấu xong" },
+  settleCongrats: { ko: "정착을 축하합니다!", en: "Congratulations on settling in!", zh: "恭喜您顺利安顿下来！", vi: "Chúc mừng bạn đã ổn định cuộc sống!" },
+  settleCongratsSub: {
+    ko: "체크리스트를 모두 마쳤어요. 동남권에서의 새 생활을 응원해요.",
+    en: "You've finished the whole checklist. Enjoy your new life here.",
+    zh: "您已完成全部清单，祝您新生活愉快。",
+    vi: "Bạn đã hoàn thành toàn bộ danh sách. Chúc bạn có cuộc sống mới thật vui.",
+  },
 
   // 슈퍼앱 구조 (탭·미니앱)
   navMe: { ko: "내 정보", en: "My page", zh: "我的", vi: "Trang của tôi" },
@@ -653,6 +659,10 @@ const dict = {
   howToUse: { ko: "타는 방법", en: "How to ride", zh: "乘坐方法", vi: "Cách đi" },
   payCard: { ko: "교통카드", en: "Transit card", zh: "交通卡", vi: "Thẻ giao thông" },
   fare: { ko: "요금", en: "Fare", zh: "票价", vi: "Giá vé" },
+  viewRoute: { ko: "노선보기", en: "Stations", zh: "查看线路", vi: "Xem tuyến" },
+  hideRoute: { ko: "노선닫기", en: "Hide", zh: "收起线路", vi: "Ẩn tuyến" },
+  transferTo: { ko: "환승", en: "Transfer", zh: "换乘", vi: "Chuyển tuyến" },
+  routeStationCount: { ko: "개 역", en: " stations", zh: "个站", vi: " ga" },
   hours: { ko: "운영 시간", en: "Hours", zh: "运营时间", vi: "Giờ hoạt động" },
   goodToKnow: { ko: "꼭 알아두세요", en: "Good to know", zh: "注意事项", vi: "Cần biết" },
   officialAndLive: { ko: "공식 사이트·실시간 정보", en: "Official site & live info", zh: "官方网站·实时信息", vi: "Trang chính thức & thông tin trực tiếp" },
@@ -662,7 +672,6 @@ const dict = {
     zh: "此处暂无确认的官方信息，请在官方网站查看。",
     vi: "Chưa xác nhận tại đây — vui lòng xem trang chính thức.",
   },
-  photo: { ko: "사진", en: "Photo", zh: "照片", vi: "Ảnh" },
   imageCredits: { ko: "사진·노선도 출처", en: "Photo & map credits", zh: "照片·线路图来源", vi: "Nguồn ảnh & bản đồ" },
   communityMapNote: {
     ko: "위키미디어 공용 노선도예요 (공식 노선도 아님). 최신 정보는 공식 노선도로 확인하세요.",
